@@ -1,0 +1,50 @@
+// ==========================================
+// PAGES: Chatbot / Assistant
+// Chat message feed, conversation bubbles, suggestion chips
+// ==========================================
+
+.chatbot-wrapper {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.chat-log {
+  height: 24rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.chat-bubble-user {
+  background-color: var(--color-ink);
+  color: var(--color-on-ink);
+  max-width: 85%;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+.chat-bubble-bot {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
+  max-width: 85%;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+.suggestion-chip {
+  border-radius: 0.25rem;
+  border: 1px solid var(--color-rule);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(28, 37, 64, 0.05);
+  }
+}

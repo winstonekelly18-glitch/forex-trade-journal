@@ -1,0 +1,34 @@
+const mongoose = require('mongoose');
+const { CURRENCIES } = require('../utils/constants');
+
+const userSchema = new mongoose.Schema(
+  {
+    username: { type: String, required: true, trim: true, maxlength: 50 },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    accountCurrency: { type: String, enum: CURRENCIES, default: 'USD' },
+    initialBalance: { type: Number, default: 10000, min: [0.01, 'Initial balance must be above 0'] },
+    // Optional risk limits (null = no limit). They only warn, they never block a trade.
+    maxRiskPercent: { type: Number, default: null, min: [0.01, 'Maximum risk must be above 0'], max: [100, 'Maximum risk cannot be more than 100'] },
+    dailyLossLimit: { type: Number, default: null, min: [0.01, 'Daily loss limit must be above 0'] },
+    // Password reset: only a hash of the emailed token is stored
+    resetTokenHash: String,
+    resetTokenExpires: Date,
+    passwordChangedAt: Date
+  },
+  { timestamps: true }
+);
+
+// Never send secrets to the browser (SDS 7.1)
+userSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    delete ret.passwordHash;
+    delete ret.resetTokenHash;
+    delete ret.resetTokenExpires;
+    delete ret.passwordChangedAt;
+    delete ret.__v;
+    return ret;
+  }
+});
+
+module.exports = mongoose.model('User', userSchema);

@@ -1,0 +1,29 @@
+// ==========================================
+// LAYOUT: Navigation
+// Primary navigation links and pills
+// ==========================================
+
+.main-nav {
+  display: flex;
+  flex: 1 1 0%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+
+  .nav-link {
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 150ms ease;
+
+    &:hover {
+      background-color: rgba(28, 37, 64, 0.1);
+    }
+
+    &.active {
+      background-color: var(--color-ink);
+      color: var(--color-on-ink);
+    }
+  }
+}

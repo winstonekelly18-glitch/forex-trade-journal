@@ -1,0 +1,34 @@
+// ==========================================
+// THEMES: Dark Theme
+// Dark mode palette for night trading
+// ==========================================
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-paper: #12151f;
+    --color-surface: #1b2030;
+    --color-ink: #e8eaf0;
+    --color-on-ink: #12151f;
+    --color-rule: #343b52;
+    --color-profit: #4cc38a;
+    --color-loss: #ff7b72;
+    --color-on-loss: #1b0a08;
+    --color-warn: #e0a84a;
+    --color-accent: #6db3e0;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #12151f;
+  --color-surface: #1b2030;
+  --color-ink: #e8eaf0;
+  --color-on-ink: #12151f;
+  --color-rule: #343b52;
+  --color-profit: #4cc38a;
+  --color-loss: #ff7b72;
+  --color-on-loss: #1b0a08;
+  --color-warn: #e0a84a;
+  --color-accent: #6db3e0;
+}

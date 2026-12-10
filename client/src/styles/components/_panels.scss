@@ -1,0 +1,22 @@
+// ==========================================
+// COMPONENTS: Panels
+// Standard container cards
+// ==========================================
+
+.panel {
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-rule);
+  background-color: var(--color-surface);
+  padding: 1rem;
+
+  @media (min-width: 640px) {
+    padding: 1.25rem;
+  }
+
+  .panel-title {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}

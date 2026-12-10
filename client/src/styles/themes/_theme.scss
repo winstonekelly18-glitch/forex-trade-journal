@@ -1,0 +1,34 @@
+// ==========================================
+// THEMES: Light Theme & CSS Variables
+// Palette: ledger paper, deep navy ink, profit/loss accents
+// ==========================================
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  --color-paper: #f4f5f2;
+  --color-surface: #ffffff;
+  --color-ink: #1c2540;
+  --color-on-ink: #ffffff;
+  --color-rule: #d9dcd4;
+  --color-profit: #11734b;
+  --color-loss: #b3261e;
+  --color-on-loss: #ffffff;
+  --color-warn: #9a5b00;
+  --color-accent: #1f5f8b;
+}
+
+:root {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  --color-paper: #f4f5f2;
+  --color-surface: #ffffff;
+  --color-ink: #1c2540;
+  --color-on-ink: #ffffff;
+  --color-rule: #d9dcd4;
+  --color-profit: #11734b;
+  --color-loss: #b3261e;
+  --color-on-loss: #ffffff;
+  --color-warn: #9a5b00;
+  --color-accent: #1f5f8b;
+}

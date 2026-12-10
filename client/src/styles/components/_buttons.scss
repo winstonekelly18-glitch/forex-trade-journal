@@ -1,0 +1,53 @@
+// ==========================================
+// COMPONENTS: Buttons
+// Primary, Secondary, Danger, Disabled states
+// ==========================================
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.25rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: opacity 150ms ease, background-color 150ms ease;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  @extend .btn;
+  background-color: var(--color-ink);
+  color: var(--color-on-ink);
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}
+
+.btn-secondary {
+  @extend .btn;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid rgba(28, 37, 64, 0.3);
+
+  &:hover:not(:disabled) {
+    background-color: rgba(28, 37, 64, 0.05);
+  }
+}
+
+.btn-danger {
+  @extend .btn;
+  background-color: var(--color-loss);
+  color: var(--color-on-loss);
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+}

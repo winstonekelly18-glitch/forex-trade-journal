@@ -1,0 +1,19 @@
+// ==========================================
+// ABSTRACTS: Functions
+// Mathematical helpers, unit conversions
+// ==========================================
+
+@use "sass:math";
+
+// Convert pixels to rem units
+@function rem($pixels, $context: 16) {
+  @return math.div($pixels, $context) * 1rem;
+}
+
+// Strip unit from number
+@function strip-unit($number) {
+  @if type-of($number) == 'number' and not unitless($number) {
+    @return math.div($number, ($number * 0 + 1));
+  }
+  @return $number;
+}

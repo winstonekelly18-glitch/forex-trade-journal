@@ -1,0 +1,15 @@
+// ==========================================
+// LAYOUT: Container
+// Max width wrappers and content areas
+// ==========================================
+
+.app-wrapper {
+  min-height: 100vh;
+}
+
+.main-content {
+  max-width: 72rem; // max-w-6xl
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1.5rem 1rem;
+}

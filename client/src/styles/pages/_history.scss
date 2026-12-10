@@ -1,0 +1,18 @@
+// ==========================================
+// PAGES: History
+// Trade history filter toolbar, pagination controls
+// ==========================================
+
+.history-toolbar {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}

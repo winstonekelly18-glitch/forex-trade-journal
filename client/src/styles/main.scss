@@ -1,0 +1,55 @@
+// ==========================================
+// 7-1 SASS ARCHITECTURE
+// Forex Trade Journal & Performance Analytics
+// 7 Folders:
+//   1. abstracts/
+//   2. vendors/
+//   3. base/
+//   4. layout/
+//   5. components/
+//   6. pages/
+//   7. themes/
+// 1 Master Entry File:
+//   main.scss
+// ==========================================
+
+// 1. ABSTRACTS
+@import 'abstracts/variables';
+@import 'abstracts/functions';
+@import 'abstracts/mixins';
+
+// 2. VENDORS
+@import 'vendors/tailwind';
+
+// 3. BASE
+@import 'base/reset';
+@import 'base/typography';
+@import 'base/base';
+
+// 4. LAYOUT
+@import 'layout/container';
+@import 'layout/header';
+@import 'layout/navigation';
+@import 'layout/skip-link';
+
+// 5. COMPONENTS
+@import 'components/buttons';
+@import 'components/inputs';
+@import 'components/panels';
+@import 'components/alerts';
+@import 'components/tables';
+@import 'components/metrics';
+
+// 6. PAGES
+@import 'pages/auth';
+@import 'pages/dashboard';
+@import 'pages/calculator';
+@import 'pages/calendar';
+@import 'pages/chatbot';
+@import 'pages/history';
+@import 'pages/trade-detail';
+@import 'pages/settings';
+
+// 7. THEMES
+@import 'themes/theme';
+@import 'themes/dark';

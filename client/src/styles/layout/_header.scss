@@ -1,0 +1,25 @@
+// ==========================================
+// LAYOUT: Header
+// Navigation header bar
+// ==========================================
+
+.site-header {
+  border-bottom: 1px solid var(--color-rule);
+  background-color: var(--color-surface);
+
+  .header-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .site-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+}

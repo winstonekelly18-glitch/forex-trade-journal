@@ -1,0 +1,32 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const compression = require('compression');
+const cookieParser = require('cookie-parser');
+const routes = require('./routes');
+const originCheck = require('./middleware/originCheck');
+const { clientUrl } = require('./utils/config');
+const { notFound, errorHandler } = require('./middleware/error');
+
+const app = express();
+
+// Hosts like Render put a proxy in front of the app. Without this, rate limiting
+// would see the proxy's address instead of each visitor's address.
+app.set('trust proxy', 1);
+
+app.use(helmet());
+app.use(compression()); // smaller JSON responses
+// CORS: only the approved frontend origin, and cookies allowed (NFR7)
+app.use(cors({ origin: clientUrl(), credentials: true }));
+// CSV import sends the whole file as text, so that one route gets a bigger limit
+app.use('/api/v1/trades/import', express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
+
+app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
+app.use('/api/v1', originCheck, routes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
