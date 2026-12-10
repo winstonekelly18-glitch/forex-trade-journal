@@ -39,6 +39,15 @@ describe('risk calculator', () => {
     expect(r.warning).toBeTruthy();
   });
 
+  test('XAU/USD uses 0.01 pip size and 100 oz standard lot ($1/pip)', () => {
+    const r = calc.calculateRisk({ balance: 10000, riskPercent: 1, pair: 'XAU/USD', entry: 2650, stopLoss: 2640, takeProfit: 2670 });
+    expect(r.pipSize).toBe(0.01);
+    expect(r.pipValuePerLot).toBe(1);
+    expect(r.stopPips).toBe(1000);
+    expect(r.suggestedLots).toBe(0.1);
+    expect(r.rewardRiskRatio).toBe(2);
+  });
+
   test('cross pair needs a user-supplied pip value', () => {
     const args = { balance: 10000, riskPercent: 1, pair: 'EUR/GBP', entry: 0.86, stopLoss: 0.855, takeProfit: 0.87 };
     expect(() => calc.calculateRisk(args)).toThrow(/pip value/i);

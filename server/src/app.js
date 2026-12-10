@@ -23,6 +23,7 @@ app.use('/api/v1/trades/import', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
+app.get('/', (_req, res) => res.json({ success: true, data: { service: 'forex-trade-journal-api', status: 'ok' } }));
 app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
 app.use('/api/v1', originCheck, routes);
 

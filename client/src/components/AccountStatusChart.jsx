@@ -24,6 +24,7 @@ const fmtFull = (n) =>
 const fmtDate = (d) => {
   if (!d) return '';
   const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return String(d);
   return `${dt.toLocaleString('default', { month: 'short' })} ${dt.getDate()}`;
 };
 
@@ -104,9 +105,19 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
     }));
   }, [equityCurve, period]);
 
+  /* Use deterministic preview data when there are no real trades yet */
+  const displayData = useMemo(() => {
+    if (chartData.length) return chartData;
+    const count = period.days ?? 15;
+    return Array.from({ length: count }, (_, i) => ({
+      label: fmtDate(new Date(Date.now() - ((count - 1 - i) * 86400000))),
+      equity: initialBalance > 0 ? Number((initialBalance + Math.sin(i * 0.6) * initialBalance * 0.008).toFixed(2)) : null,
+    }));
+  }, [chartData, period, initialBalance]);
+
   /* Y-axis domain: fit all reference lines inside the chart */
   const { yMin, yMax } = useMemo(() => {
-    const vals = chartData.map((d) => d.equity).filter(Boolean);
+    const vals = displayData.map((d) => d.equity).filter(Number.isFinite);
     if (!vals.length) return { yMin: 0, yMax: 0 };
     const dataMin = Math.min(...vals);
     const dataMax = Math.max(...vals);
@@ -117,7 +128,7 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
       yMin: Math.floor(lo / 100) * 100,
       yMax: Math.ceil(hi / 100) * 100,
     };
-  }, [chartData, profitTarget, maxLoss]);
+  }, [displayData, profitTarget, maxLoss]);
 
   /* "Now" display for the subtitle */
   const now = new Date();
@@ -129,14 +140,6 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
   const currentEquity = chartData.at(-1)?.equity ?? initialBalance;
   const absChange = currentEquity - initialBalance;
   const pctChange = initialBalance > 0 ? ((absChange / initialBalance) * 100).toFixed(2) : '0.00';
-
-  /* Use generated placeholder data when there are no real trades yet */
-  const displayData = chartData.length
-    ? chartData
-    : Array.from({ length: period.days ?? 15 }, (_, i) => ({
-        label: fmtDate(new Date(Date.now() - (((period.days ?? 15) - 1 - i) * 86400000))),
-        equity: initialBalance > 0 ? initialBalance + (Math.random() - 0.4) * initialBalance * 0.02 : null,
-      }));
 
   return (
     <div className="rounded-2xl border border-rule/70 bg-surface/80 p-5 sm:p-6 backdrop-blur-md shadow-md">

@@ -12,12 +12,13 @@ function splitPair(pair) {
   return { base: p.slice(0, 3), quote: p.slice(3, 6) };
 }
 
-// 0.01 for JPY-quoted pairs, 0.0001 otherwise
+// 0.01 for JPY-quoted pairs and Gold (XAU), 0.0001 otherwise
 function pipSize(pair) {
-  return splitPair(pair).quote === 'JPY' ? 0.01 : 0.0001;
+  const { base, quote } = splitPair(pair);
+  return quote === 'JPY' || base === 'XAU' ? 0.01 : 0.0001;
 }
 
-// Pip value per 1.00 standard lot (100,000 units) in USD.
+// Pip value per 1.00 standard lot (100,000 FX units; 100 oz for XAU) in USD.
 // Works automatically for pairs with USD as base or quote on a USD account.
 // Crosses (EUR/GBP...) need quoteToUsd: the USD value of 1 unit of the quote currency
 // (EUR/GBP: 1 GBP = 1.27 USD). Without it they return null and the user must give the pip value.
@@ -25,8 +26,8 @@ function pipValuePerLot(pair, price, accountCurrency = 'USD', quoteToUsd) {
   if (accountCurrency !== 'USD') return null;
   const { base, quote } = splitPair(pair);
   const size = pipSize(pair);
-  const unitsPerLot = 100000;
-  if (quote === 'USD') return size * unitsPerLot; // EUR/USD -> 10
+  const unitsPerLot = base === 'XAU' ? 100 : 100000;
+  if (quote === 'USD') return size * unitsPerLot; // EUR/USD -> 10, XAU/USD -> 1
   if (base === 'USD') return (size * unitsPerLot) / price; // USD/JPY @150 -> 6.67
   if (quoteToUsd > 0) return size * unitsPerLot * quoteToUsd; // EUR/GBP, 1 GBP = 1.25 USD -> 12.5
   return null;

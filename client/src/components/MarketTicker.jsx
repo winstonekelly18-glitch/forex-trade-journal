@@ -19,23 +19,27 @@ export default function MarketTicker() {
   // Live price fluctuation animation
   useEffect(() => {
     const timer = setInterval(() => {
+      const idx = Math.floor(Math.random() * INITIAL_PAIRS.length);
+      const pickedPair = INITIAL_PAIRS[idx].pair;
       setRates((prev) => {
-        const idx = Math.floor(Math.random() * prev.length);
         const item = prev[idx];
         const isUp = Math.random() > 0.48;
         const delta = (Math.random() * 0.0004 + 0.0001) * (item.pair === 'USDJPY' || item.pair === 'XAUUSD' ? 10 : 1);
         const newPrice = Number((isUp ? item.price + delta : item.price - delta).toFixed(item.pair === 'USDJPY' ? 2 : item.pair === 'XAUUSD' ? 1 : 4));
         const newChange = Number((item.change + (isUp ? 0.02 : -0.02)).toFixed(2));
-
-        setTickPair(item.pair);
-        setTimeout(() => setTickPair(null), 800);
-
         return prev.map((p, i) => (i === idx ? { ...p, price: newPrice, change: newChange, dir: isUp ? 'up' : 'down' } : p));
       });
+      setTickPair(pickedPair);
     }, 2800);
 
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!tickPair) return;
+    const id = setTimeout(() => setTickPair(null), 800);
+    return () => clearTimeout(id);
+  }, [tickPair]);
 
   // Determine market sessions (UTC)
   // London: 08:00 - 17:00 UTC

@@ -34,7 +34,8 @@ export default function NewTrade() {
   const sl = parseFloat(f.stopLoss);
   const tp = parseFloat(f.takeProfit);
   const isJpy = f.pair.toUpperCase().includes('JPY');
-  const pipScale = isJpy ? 100 : 10000;
+  const isXau = f.pair.toUpperCase().includes('XAU');
+  const pipScale = isJpy || isXau ? 100 : 10000;
 
   let liveStopPips = null;
   let liveRewardPips = null;
