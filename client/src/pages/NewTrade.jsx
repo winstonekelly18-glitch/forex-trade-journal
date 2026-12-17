@@ -34,8 +34,7 @@ export default function NewTrade() {
   const sl = parseFloat(f.stopLoss);
   const tp = parseFloat(f.takeProfit);
   const isJpy = f.pair.toUpperCase().includes('JPY');
-  const isXau = f.pair.toUpperCase().includes('XAU');
-  const pipScale = isJpy || isXau ? 100 : 10000;
+  const pipScale = isJpy ? 100 : 10000;
 
   let liveStopPips = null;
   let liveRewardPips = null;
@@ -62,7 +61,7 @@ export default function NewTrade() {
           const form = new FormData();
           form.append('screenshot', file);
           await api.upload(`/trades/${trade._id}/screenshot`, form);
-        } catch {}
+        } catch { }
       }
       sound.success();
       navigate(`/trades/${trade._id}`);
@@ -119,11 +118,10 @@ export default function NewTrade() {
                     sound.click();
                     setF({ ...f, pair: p });
                   }}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all flex items-center gap-1 border ${
-                    f.pair === p
-                      ? 'border-accent bg-accent/20 text-accent font-semibold shadow-xs'
-                      : 'border-rule/60 bg-surface/60 text-ink/75 hover:bg-ink/5 hover:border-rule'
-                  }`}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all flex items-center gap-1 border ${f.pair === p
+                    ? 'border-accent bg-accent/20 text-accent font-semibold shadow-xs'
+                    : 'border-rule/60 bg-surface/60 text-ink/75 hover:bg-ink/5 hover:border-rule'
+                    }`}
                 >
                   <PairBadge pair={p} showFlags={true} />
                 </button>
@@ -191,11 +189,10 @@ export default function NewTrade() {
                     sound.click();
                     setF({ ...f, setupName: setup });
                   }}
-                  className={`rounded-md px-2 py-0.5 text-xs transition-colors border ${
-                    f.setupName === setup
-                      ? 'border-accent bg-accent text-on-ink font-medium'
-                      : 'border-rule/60 bg-surface text-ink/75 hover:bg-ink/5'
-                  }`}
+                  className={`rounded-md px-2 py-0.5 text-xs transition-colors border ${f.setupName === setup
+                    ? 'border-accent bg-accent text-on-ink font-medium'
+                    : 'border-rule/60 bg-surface text-ink/75 hover:bg-ink/5'
+                    }`}
                 >
                   {setup}
                 </button>

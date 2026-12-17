@@ -11,8 +11,13 @@ const { clientUrl } = require('../utils/config');
 const { sendPasswordReset } = require('../utils/mailer');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Precomputed valid bcrypt hash so login checks take consistent time even for unknown emails
+const DUMMY_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 const sign = (user) =>
-  jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '1d' });
+  jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn: process.env.JWT_EXPIRES_IN || '1d'
+  });
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
 // The token travels in an httpOnly cookie, so JavaScript on the page can never read it.
@@ -48,8 +53,9 @@ exports.login = asyncHandler(async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = req.body.password;
   const user = email && typeof password === 'string' ? await User.findOne({ email }) : null;
+  const valid = await bcrypt.compare(typeof password === 'string' ? password : '', user ? user.passwordHash : DUMMY_HASH);
   // Same message for "no such user" and "wrong password" (SRS 3.1.1)
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || !valid) {
     throw new AppError('Incorrect email or password.', 401);
   }
   setAuthCookie(res, sign(user));

@@ -7,7 +7,7 @@ import ArtBanner from '../components/ArtBanner.jsx';
 import { sound } from '../utils/sound.js';
 
 export default function Settings() {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const [f, setF] = useState({
     initialBalance: user?.initialBalance ?? 10000,
@@ -62,7 +62,7 @@ export default function Settings() {
     setError(null);
     try {
       await api.del('/users/me', { confirm });
-      logout();
+      setUser(null);
       navigate('/register');
     } catch (er) {
       setError(er);

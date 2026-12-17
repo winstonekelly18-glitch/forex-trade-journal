@@ -14,7 +14,7 @@ const app = express();
 // would see the proxy's address instead of each visitor's address.
 app.set('trust proxy', 1);
 
-app.use(helmet());
+app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' } }));
 app.use(compression()); // smaller JSON responses
 // CORS: only the approved frontend origin, and cookies allowed (NFR7)
 app.use(cors({ origin: clientUrl(), credentials: true }));
@@ -25,7 +25,11 @@ app.use(cookieParser());
 
 app.get('/', (_req, res) => res.json({ success: true, data: { service: 'forex-trade-journal-api', status: 'ok' } }));
 app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
-app.use('/api/v1', originCheck, routes);
+// Prevent browsers/proxies from caching private auth, trade, or backup responses
+app.use('/api/v1', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+}, originCheck, routes);
 
 app.use(notFound);
 app.use(errorHandler);

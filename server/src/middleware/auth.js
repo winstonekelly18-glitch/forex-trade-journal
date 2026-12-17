@@ -13,7 +13,7 @@ module.exports = asyncHandler(async (req, _res, next) => {
 
   let payload;
   try {
-    payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
   } catch {
     throw new AppError('Your session has expired. Please log in again.', 401);
   }

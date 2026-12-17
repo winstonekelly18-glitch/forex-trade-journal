@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PairBadge from './PairBadge.jsx';
 
 const INITIAL_PAIRS = [
@@ -13,32 +13,34 @@ const INITIAL_PAIRS = [
 
 export default function MarketTicker() {
   const [rates, setRates] = useState(INITIAL_PAIRS);
+  const ratesRef = useRef(INITIAL_PAIRS);
   const [activeSessionInfo, setActiveSessionInfo] = useState(null);
   const [tickPair, setTickPair] = useState(null);
 
   // Live price fluctuation animation
   useEffect(() => {
     const timer = setInterval(() => {
-      const idx = Math.floor(Math.random() * INITIAL_PAIRS.length);
-      const pickedPair = INITIAL_PAIRS[idx].pair;
-      setRates((prev) => {
-        const item = prev[idx];
-        const isUp = Math.random() > 0.48;
-        const delta = (Math.random() * 0.0004 + 0.0001) * (item.pair === 'USDJPY' || item.pair === 'XAUUSD' ? 10 : 1);
-        const newPrice = Number((isUp ? item.price + delta : item.price - delta).toFixed(item.pair === 'USDJPY' ? 2 : item.pair === 'XAUUSD' ? 1 : 4));
-        const newChange = Number((item.change + (isUp ? 0.02 : -0.02)).toFixed(2));
-        return prev.map((p, i) => (i === idx ? { ...p, price: newPrice, change: newChange, dir: isUp ? 'up' : 'down' } : p));
-      });
-      setTickPair(pickedPair);
+      const idx = Math.floor(Math.random() * ratesRef.current.length);
+      const item = ratesRef.current[idx];
+      const isUp = Math.random() > 0.48;
+      const delta = (Math.random() * 0.0004 + 0.0001) * (item.pair === 'USDJPY' || item.pair === 'XAUUSD' ? 10 : 1);
+      const newPrice = Number((isUp ? item.price + delta : item.price - delta).toFixed(item.pair === 'USDJPY' ? 2 : item.pair === 'XAUUSD' ? 1 : 4));
+      const newChange = Number((item.change + (isUp ? 0.02 : -0.02)).toFixed(2));
+      const next = ratesRef.current.map((p, i) => (
+        i === idx ? { ...p, price: newPrice, change: newChange, dir: isUp ? 'up' : 'down' } : p
+      ));
+      ratesRef.current = next;
+      setRates(next);
+      setTickPair(item.pair);
     }, 2800);
 
     return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    if (!tickPair) return;
-    const id = setTimeout(() => setTickPair(null), 800);
-    return () => clearTimeout(id);
+    if (!tickPair) return undefined;
+    const timer = setTimeout(() => setTickPair(null), 800);
+    return () => clearTimeout(timer);
   }, [tickPair]);
 
   // Determine market sessions (UTC)
@@ -69,20 +71,18 @@ export default function MarketTicker() {
               return (
                 <div
                   key={r.pair}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors duration-300 ${
-                    isTicking
-                      ? r.dir === 'up'
-                        ? 'bg-profit/20 text-profit font-semibold'
-                        : 'bg-loss/20 text-loss font-semibold'
-                      : 'hover:bg-ink/5'
-                  }`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors duration-300 ${isTicking
+                    ? r.dir === 'up'
+                      ? 'bg-profit/20 text-profit font-semibold'
+                      : 'bg-loss/20 text-loss font-semibold'
+                    : 'hover:bg-ink/5'
+                    }`}
                 >
                   <PairBadge pair={r.pair} showFlags={true} className="text-xs" />
                   <span className="font-mono">{r.price}</span>
                   <span
-                    className={`text-[10px] ${
-                      r.change >= 0 ? 'text-profit' : 'text-loss'
-                    }`}
+                    className={`text-[10px] ${r.change >= 0 ? 'text-profit' : 'text-loss'
+                      }`}
                   >
                     {r.change >= 0 ? '▲ +' : '▼ '}
                     {r.change}%
@@ -100,11 +100,10 @@ export default function MarketTicker() {
             <button
               key={s.name}
               onClick={() => setActiveSessionInfo(activeSessionInfo?.name === s.name ? null : s)}
-              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-all ${
-                s.open
-                  ? 'bg-profit/15 text-profit border border-profit/30 shadow-xs'
-                  : 'bg-ink/5 text-ink/50 border border-transparent'
-              }`}
+              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-all ${s.open
+                ? 'bg-profit/15 text-profit border border-profit/30 shadow-xs'
+                : 'bg-ink/5 text-ink/50 border border-transparent'
+                }`}
               title={`${s.name} Market (${s.hours}). Click for info.`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${s.open ? 'bg-profit' : 'bg-ink/40'}`} />

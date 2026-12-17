@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { Button, ErrorBanner, Input } from '../components/ui.jsx';
@@ -6,11 +6,18 @@ import LiveTradingBackground from '../components/LiveTradingBackground.jsx';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
-  const token = params.get('token') || '';
+  const [token] = useState(() => params.get('token') || '');
   const [password, setPassword] = useState('');
   const [done, setDone] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // Remove the one-time reset token from the address bar so it isn't retained in browser history
+  useEffect(() => {
+    if (window.location.search.includes('token=')) {
+      window.history.replaceState({}, '', '/reset-password');
+    }
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();

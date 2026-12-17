@@ -110,8 +110,20 @@ describe('authentication', () => {
     const agent = await signup();
     const evil = await agent.post(`${API}/auth/logout`).set('Origin', 'http://evil.example');
     expect(evil.status).toBe(403);
+    const evilRef = await agent.post(`${API}/auth/logout`).set('Referer', 'http://evil.example/attack.html');
+    expect(evilRef.status).toBe(403);
     const ours = await agent.post(`${API}/auth/logout`).set('Origin', 'http://localhost:5173');
     expect(ours.status).toBe(200);
+  });
+
+  test('security headers: API responses set no-store and reject unsigned JWTs', async () => {
+    const agent = await signup();
+    const me = await agent.get(`${API}/users/me`);
+    expect(me.headers['cache-control']).toBe('no-store');
+    const unsigned = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url') +
+      '.' + Buffer.from(JSON.stringify({ id: '000000000000000000000000' })).toString('base64url') + '.';
+    const rejected = await request(app).get(`${API}/users/me`).set('Authorization', `Bearer ${unsigned}`);
+    expect(rejected.status).toBe(401);
   });
 });
 

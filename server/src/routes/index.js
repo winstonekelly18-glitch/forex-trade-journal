@@ -21,6 +21,8 @@ const limit = (windowMs, max, message) =>
   });
 const authLimiter = limit(15 * 60 * 1000, 20, 'Too many attempts. Please wait a few minutes and try again.');
 const chatLimiter = limit(60 * 1000, 30, 'You are asking too fast. Wait a moment and try again.');
+const apiLimiter = limit(15 * 60 * 1000, 200, 'Too many requests. Please slow down and try again shortly.');
+const uploadLimiter = limit(15 * 60 * 1000, 25, 'Too many uploads or imports. Please wait a few minutes and try again.');
 
 // Public
 router.post('/auth/register', authLimiter, a.register);
@@ -30,7 +32,7 @@ router.post('/auth/forgot', authLimiter, a.forgotPassword);
 router.post('/auth/reset', authLimiter, a.resetPassword);
 
 // Everything below needs a valid JWT
-router.use(auth);
+router.use(auth, apiLimiter);
 router.get('/users/me', a.me);
 router.patch('/users/me', a.updateMe);
 router.delete('/users/me', a.deleteMe);
@@ -39,14 +41,14 @@ router.get('/users/me/backup', a.backup);
 router.post('/calculator/risk', an.riskCalculator);
 
 router.get('/trades/export.csv', t.exportCsv); // must come before /trades/:id
-router.post('/trades/import', imp.importCsv);
+router.post('/trades/import', uploadLimiter, imp.importCsv);
 router.post('/trades', t.create);
 router.get('/trades', t.list);
 router.get('/trades/:id', t.getOne);
 router.patch('/trades/:id', t.update);
 router.post('/trades/:id/close', t.close);
 router.delete('/trades/:id', t.remove);
-router.post('/trades/:id/screenshot', upload, t.uploadScreenshot);
+router.post('/trades/:id/screenshot', uploadLimiter, upload, t.uploadScreenshot);
 
 router.get('/analytics/summary', an.summary);
 router.get('/analytics/breakdown', an.breakdown);

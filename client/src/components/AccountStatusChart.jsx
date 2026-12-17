@@ -24,15 +24,14 @@ const fmtFull = (n) =>
 const fmtDate = (d) => {
   if (!d) return '';
   const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return String(d);
   return `${dt.toLocaleString('default', { month: 'short' })} ${dt.getDate()}`;
 };
 
 const PERIODS = [
-  { label: '7 Days',  days: 7 },
+  { label: '7 Days', days: 7 },
   { label: '15 Days', days: 15 },
   { label: '30 Days', days: 30 },
-  { label: 'All',     days: null },
+  { label: 'All', days: null },
 ];
 
 /* ─── Custom tooltip ─────────────────────────────────────── */
@@ -105,19 +104,9 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
     }));
   }, [equityCurve, period]);
 
-  /* Use deterministic preview data when there are no real trades yet */
-  const displayData = useMemo(() => {
-    if (chartData.length) return chartData;
-    const count = period.days ?? 15;
-    return Array.from({ length: count }, (_, i) => ({
-      label: fmtDate(new Date(Date.now() - ((count - 1 - i) * 86400000))),
-      equity: initialBalance > 0 ? Number((initialBalance + Math.sin(i * 0.6) * initialBalance * 0.008).toFixed(2)) : null,
-    }));
-  }, [chartData, period, initialBalance]);
-
   /* Y-axis domain: fit all reference lines inside the chart */
   const { yMin, yMax } = useMemo(() => {
-    const vals = displayData.map((d) => d.equity).filter(Number.isFinite);
+    const vals = chartData.map((d) => d.equity).filter(Boolean);
     if (!vals.length) return { yMin: 0, yMax: 0 };
     const dataMin = Math.min(...vals);
     const dataMax = Math.max(...vals);
@@ -128,7 +117,7 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
       yMin: Math.floor(lo / 100) * 100,
       yMax: Math.ceil(hi / 100) * 100,
     };
-  }, [displayData, profitTarget, maxLoss]);
+  }, [chartData, profitTarget, maxLoss]);
 
   /* "Now" display for the subtitle */
   const now = new Date();
@@ -140,6 +129,16 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
   const currentEquity = chartData.at(-1)?.equity ?? initialBalance;
   const absChange = currentEquity - initialBalance;
   const pctChange = initialBalance > 0 ? ((absChange / initialBalance) * 100).toFixed(2) : '0.00';
+
+  /* Use generated placeholder data when there are no real trades yet */
+  const displayData = chartData.length
+    ? chartData
+    : Array.from({ length: period.days ?? 15 }, (_, i) => ({
+      label: fmtDate(new Date(Date.now() - (((period.days ?? 15) - 1 - i) * 86400000))),
+      equity: initialBalance > 0
+        ? Number((initialBalance + Math.sin(i * 0.6) * initialBalance * 0.008).toFixed(2))
+        : null,
+    }));
 
   return (
     <div className="rounded-2xl border border-rule/70 bg-surface/80 p-5 sm:p-6 backdrop-blur-md shadow-md">
@@ -155,11 +154,10 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
               {fmtFull(currentEquity)}
             </span>
             <span
-              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${
-                absChange >= 0
-                  ? 'bg-profit/15 text-profit border border-profit/30'
-                  : 'bg-loss/15 text-loss border border-loss/30'
-              }`}
+              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${absChange >= 0
+                ? 'bg-profit/15 text-profit border border-profit/30'
+                : 'bg-loss/15 text-loss border border-loss/30'
+                }`}
             >
               {absChange >= 0 ? '▲' : '▼'} {absChange >= 0 ? '+' : ''}
               {fmtFull(absChange)} ({pctChange}%)
@@ -184,9 +182,8 @@ export default function AccountStatusChart({ equityCurve = [], initialBalance = 
                 <button
                   key={p.label}
                   onClick={() => { setPeriod(p); setDropdownOpen(false); }}
-                  className={`w-full px-4 py-2 text-left text-sm transition-colors hover:bg-ink/5 ${
-                    p.label === period.label ? 'font-semibold text-accent' : 'text-ink'
-                  }`}
+                  className={`w-full px-4 py-2 text-left text-sm transition-colors hover:bg-ink/5 ${p.label === period.label ? 'font-semibold text-accent' : 'text-ink'
+                    }`}
                 >
                   {p.label}
                 </button>
