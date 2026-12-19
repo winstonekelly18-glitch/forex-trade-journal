@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, qs } from '../api.js';
 import { Button, ErrorBanner, Input, Panel, Select, fmtDate, money, pnlColor } from '../components/ui.jsx';
 import PairBadge from '../components/PairBadge.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
+import { readyFilterParams } from '../pairs.js';
 import { sound } from '../utils/sound.js';
 
 const empty = { pair: '', setup: '', session: '', status: '', from: '', to: '' };
 
 export default function History() {
-  const [filters, setFilters] = useState(empty);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({
+    pair: searchParams.get('pair') || '',
+    setup: searchParams.get('setup') || '',
+    session: searchParams.get('session') || '',
+    status: searchParams.get('status') || '',
+    from: searchParams.get('from') || '',
+    to: searchParams.get('to') || ''
+  }));
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -19,14 +28,17 @@ export default function History() {
   const set = (k) => (e) => { setFilters({ ...filters, [k]: e.target.value }); setPage(1); };
 
   useEffect(() => {
-    setError(null);
-    api.get(`/trades?${qs({ ...filters, page, limit: 10 })}`).then(setData).catch(setError);
+    const id = setTimeout(() => {
+      setError(null);
+      api.get(`/trades?${qs(readyFilterParams(filters, { page, limit: 10 }))}`).then(setData).catch(setError);
+    }, 250);
+    return () => clearTimeout(id);
   }, [filters, page, reload]);
 
   const exportCsv = async () => {
     sound.click();
     try {
-      const blob = await api.get(`/trades/export.csv?${qs(filters)}`);
+      const blob = await api.get(`/trades/export.csv?${qs(readyFilterParams(filters))}`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -111,6 +123,7 @@ export default function History() {
             onClick={() => {
               sound.click();
               setFilters(empty);
+              setSearchParams({});
               setPage(1);
             }}
             className="text-xs font-semibold text-accent hover:underline"

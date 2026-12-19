@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { Button, ErrorBanner, Field, Input, Panel, Select, WarnBox, inputCls } from '../components/ui.jsx';
 import { crossQuote } from '../pairs.js';
@@ -15,9 +15,17 @@ const COMMON_SETUPS = ['Order Block', 'Fair Value Gap (FVG)', 'Breakout & Retest
 
 export default function NewTrade() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [f, setF] = useState({
-    pair: 'EUR/USD', direction: 'LONG', lotSize: '', entryPrice: '', stopLoss: '', takeProfit: '',
-    session: 'London', setupName: '', emotion: 'Disciplined', ruleFollowed: true, notes: '', pipValuePerLot: '', quoteToUsd: ''
+    pair: state?.pair || 'EUR/USD',
+    direction: state?.direction || 'LONG',
+    lotSize: state?.lotSize || '',
+    entryPrice: state?.entryPrice || '',
+    stopLoss: state?.stopLoss || '',
+    takeProfit: state?.takeProfit || '',
+    session: 'London', setupName: '', emotion: 'Disciplined', ruleFollowed: true, notes: '',
+    pipValuePerLot: state?.pipValuePerLot || '',
+    quoteToUsd: state?.quoteToUsd || ''
   });
   const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
@@ -34,7 +42,8 @@ export default function NewTrade() {
   const sl = parseFloat(f.stopLoss);
   const tp = parseFloat(f.takeProfit);
   const isJpy = f.pair.toUpperCase().includes('JPY');
-  const pipScale = isJpy ? 100 : 10000;
+  const isXau = f.pair.toUpperCase().includes('XAU');
+  const pipScale = isJpy || isXau ? 100 : 10000;
 
   let liveStopPips = null;
   let liveRewardPips = null;

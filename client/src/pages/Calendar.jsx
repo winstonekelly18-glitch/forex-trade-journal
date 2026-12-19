@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { Button, ErrorBanner, Panel, money, pnlColor } from '../components/ui.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
@@ -72,7 +73,8 @@ export default function Calendar() {
               {weeks.map((week, wi) => (
                 <tr key={wi}>
                   {week.map((day, di) => {
-                    const info = day ? byDate[`${month}-${pad(day)}`] : null;
+                    const dateStr = day ? `${month}-${pad(day)}` : null;
+                    const info = dateStr ? byDate[dateStr] : null;
                     const tone = info ? (info.pnl > 0 ? 'bg-profit/15' : info.pnl < 0 ? 'bg-loss/15' : '') : '';
                     return (
                       <td key={di} className={`h-20 border border-rule align-top p-1.5 ${tone}`}>
@@ -80,10 +82,14 @@ export default function Calendar() {
                           <>
                             <span className="text-xs text-ink/60">{day}</span>
                             {info && (
-                              <p className="mt-1">
+                              <Link
+                                to={`/trades?from=${dateStr}&to=${dateStr}`}
+                                className="mt-1 block rounded hover:underline focus-visible:underline"
+                                title={`View trades on ${dateStr}`}
+                              >
                                 <span className={`block font-semibold ${pnlColor(info.pnl)}`}>{money(info.pnl)}</span>
                                 <span className="text-xs text-ink/60">{info.trades} trade{info.trades === 1 ? '' : 's'}</span>
-                              </p>
+                              </Link>
                             )}
                           </>
                         )}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { Button, ErrorBanner, Input, Panel, WarnBox, money } from '../components/ui.jsx';
@@ -11,6 +12,7 @@ const QUICK_PAIRS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD
 
 export default function Calculator() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [f, setF] = useState({
     balance: user?.initialBalance ?? '', riskPercent: '1', pair: 'EUR/USD',
     entry: '', stopLoss: '', takeProfit: '', pipValue: '', quoteToUsd: ''
@@ -177,6 +179,28 @@ export default function Calculator() {
                 <li key={a}>{a}</li>
               ))}
             </ul>
+
+            <Button
+              type="button"
+              variant="accent"
+              className="w-full gap-2 py-2.5 shadow-md"
+              onClick={() =>
+                navigate('/trades/new', {
+                  state: {
+                    pair: f.pair,
+                    direction: result.direction,
+                    lotSize: String(result.suggestedLots),
+                    entryPrice: f.entry,
+                    stopLoss: f.stopLoss,
+                    takeProfit: f.takeProfit,
+                    pipValuePerLot: f.pipValue,
+                    quoteToUsd: f.quoteToUsd
+                  }
+                })
+              }
+            >
+              <span>⚡</span> Use These Levels in New Trade
+            </Button>
           </div>
         )}
       </Panel>

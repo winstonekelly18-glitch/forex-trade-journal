@@ -8,6 +8,7 @@ import PairBadge from '../components/PairBadge.jsx';
 import PatternGuide from '../components/PatternGuide.jsx';
 import AccountStatusChart from '../components/AccountStatusChart.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
+import { estimatePipValuePerLot, readyFilterParams } from '../pairs.js';
 import { sound } from '../utils/sound.js';
 
 // Chart colours come from the theme variables, so the charts follow dark mode too
@@ -41,14 +42,18 @@ export default function Dashboard() {
 
   // Quick pip calculator in empty state
   const [calcPips, setCalcPips] = useState({ pair: 'EUR/USD', pips: 30, lots: 0.5 });
-  const quickProfit = (calcPips.pips * calcPips.lots * 10).toFixed(2);
+  const pipUsd = estimatePipValuePerLot(calcPips.pair);
+  const quickProfit = (calcPips.pips * calcPips.lots * pipUsd).toFixed(2);
 
   useEffect(() => {
-    setError(null);
-    const q = qs(filters);
-    Promise.all([api.get(`/analytics/summary?${q}`), api.get(`/analytics/breakdown?${q}`)])
-      .then(([s, b]) => { setSummary(s); setBreakdown(b); })
-      .catch(setError);
+    const id = setTimeout(() => {
+      setError(null);
+      const q = qs(readyFilterParams(filters));
+      Promise.all([api.get(`/analytics/summary?${q}`), api.get(`/analytics/breakdown?${q}`)])
+        .then(([s, b]) => { setSummary(s); setBreakdown(b); })
+        .catch(setError);
+    }, 250);
+    return () => clearTimeout(id);
   }, [filters]);
 
   return (
@@ -201,7 +206,7 @@ export default function Dashboard() {
                   label="Pair"
                   value={calcPips.pair}
                   onChange={(e) => setCalcPips({ ...calcPips, pair: e.target.value })}
-                  options={['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD']}
+                  options={['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'XAU/USD']}
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <Input
@@ -226,7 +231,7 @@ export default function Dashboard() {
               <p className="font-display text-3xl font-extrabold text-profit mt-1">
                 +${quickProfit}
               </p>
-              <p className="text-[11px] text-ink/50 mt-1">At standard $10/pip on 1.00 lot</p>
+              <p className="text-[11px] text-ink/50 mt-1">Est. ~${pipUsd.toFixed(2)}/pip on 1.00 lot ({calcPips.pair})</p>
             </div>
           </div>
         </div>
