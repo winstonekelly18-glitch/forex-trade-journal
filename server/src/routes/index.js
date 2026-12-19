@@ -33,9 +33,11 @@ router.post('/auth/reset', authLimiter, a.resetPassword);
 
 // Everything below needs a valid JWT
 router.use(auth, apiLimiter);
+router.post('/auth/logout-all', a.logoutAll);
+router.post('/auth/change-password', authLimiter, a.changePassword);
 router.get('/users/me', a.me);
 router.patch('/users/me', a.updateMe);
-router.delete('/users/me', a.deleteMe);
+router.delete('/users/me', authLimiter, a.deleteMe);
 router.get('/users/me/backup', a.backup);
 
 router.post('/calculator/risk', an.riskCalculator);

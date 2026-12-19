@@ -11,10 +11,13 @@ const { clientUrl } = require('../utils/config');
 const { sendPasswordReset } = require('../utils/mailer');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESET_TOKEN_RE = /^[a-f0-9]{64}$/i;
+const MAX_FAILED_LOGINS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
 // Precomputed valid bcrypt hash so login checks take consistent time even for unknown emails
 const DUMMY_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 const sign = (user) =>
-  jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+  jwt.sign({ id: user._id, tv: user.tokenVersion ?? 0 }, process.env.JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: process.env.JWT_EXPIRES_IN || '1d'
   });
@@ -53,10 +56,28 @@ exports.login = asyncHandler(async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = req.body.password;
   const user = email && typeof password === 'string' ? await User.findOne({ email }) : null;
-  const valid = await bcrypt.compare(typeof password === 'string' ? password : '', user ? user.passwordHash : DUMMY_HASH);
-  // Same message for "no such user" and "wrong password" (SRS 3.1.1)
-  if (!user || !valid) {
+  const isLocked = Boolean(user && user.lockUntil && user.lockUntil > new Date());
+  const valid = await bcrypt.compare(
+    typeof password === 'string' ? password : '',
+    user && !isLocked ? user.passwordHash : DUMMY_HASH
+  );
+
+  // Same message for "no such user", "wrong password", and "locked" so account existence is never leaked
+  if (!user || isLocked || !valid) {
+    if (user && !isLocked) {
+      user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
+      if (user.failedLoginAttempts >= MAX_FAILED_LOGINS) {
+        user.lockUntil = new Date(Date.now() + LOCKOUT_MS);
+      }
+      await user.save();
+    }
     throw new AppError('Incorrect email or password.', 401);
+  }
+
+  if (user.failedLoginAttempts || user.lockUntil) {
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
+    await user.save();
   }
   setAuthCookie(res, sign(user));
   res.json({ success: true, data: { user } });
@@ -66,6 +87,13 @@ exports.logout = (_req, res) => {
   res.clearCookie(COOKIE_NAME, cookieOptions());
   res.json({ success: true, data: { loggedOut: true } });
 };
+
+exports.logoutAll = asyncHandler(async (req, res) => {
+  req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
+  await req.user.save();
+  res.clearCookie(COOKIE_NAME, cookieOptions());
+  res.json({ success: true, data: { loggedOutAll: true } });
+});
 
 // Always the same answer, so nobody can use this form to find out which emails have accounts
 exports.forgotPassword = asyncHandler(async (req, res) => {
@@ -89,17 +117,39 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {
-  const token = typeof req.body.token === 'string' ? req.body.token : '';
+  const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
   const password = validPassword(req.body.password);
-  const user = token ? await User.findOne({ resetTokenHash: sha256(token), resetTokenExpires: { $gt: new Date() } }) : null;
+  const user = RESET_TOKEN_RE.test(token)
+    ? await User.findOne({ resetTokenHash: sha256(token), resetTokenExpires: { $gt: new Date() } })
+    : null;
   if (!user) throw new AppError('This reset link is invalid or has expired. Request a new one.', 400);
 
   user.passwordHash = await bcrypt.hash(password, 10);
   user.resetTokenHash = undefined; // a link works only once
   user.resetTokenExpires = undefined;
   user.passwordChangedAt = new Date(); // signs out older sessions
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
   await user.save();
   res.json({ success: true, data: { reset: true } });
+});
+
+exports.changePassword = asyncHandler(async (req, res) => {
+  const currentPassword = typeof req.body.currentPassword === 'string' ? req.body.currentPassword : '';
+  if (!currentPassword || !(await bcrypt.compare(currentPassword, req.user.passwordHash))) {
+    throw new AppError('Current password is incorrect.', 401, 'currentPassword');
+  }
+  const newPassword = validPassword(req.body.newPassword, 'newPassword');
+  if (currentPassword === newPassword) {
+    throw new AppError('Choose a new password different from your current password.', 400, 'newPassword');
+  }
+  req.user.passwordHash = await bcrypt.hash(newPassword, 10);
+  req.user.passwordChangedAt = new Date();
+  req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
+  await req.user.save();
+  setAuthCookie(res, sign(req.user));
+  res.json({ success: true, data: { changed: true } });
 });
 
 exports.me = (req, res) => res.json({ success: true, data: req.user });
@@ -126,6 +176,12 @@ exports.backup = asyncHandler(async (req, res) => {
 // FR2 / BR10: delete trades, try to delete images, then the user
 exports.deleteMe = asyncHandler(async (req, res) => {
   if (req.body.confirm !== 'DELETE') throw new AppError('Type DELETE to confirm account deletion.', 400, 'confirm');
+  if (req.body.password !== undefined) {
+    const pw = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!pw || !(await bcrypt.compare(pw, req.user.passwordHash))) {
+      throw new AppError('Current password is incorrect.', 401, 'deletePassword');
+    }
+  }
   const trades = await Trade.find({ userId: req.user._id, chartImagePublicId: { $exists: true } });
   if (isConfigured()) {
     await Promise.allSettled(trades.map((t) => cloudinary.uploader.destroy(t.chartImagePublicId)));

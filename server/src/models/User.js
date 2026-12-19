@@ -14,18 +14,26 @@ const userSchema = new mongoose.Schema(
     // Password reset: only a hash of the emailed token is stored
     resetTokenHash: String,
     resetTokenExpires: Date,
-    passwordChangedAt: Date
+    passwordChangedAt: Date,
+    // Incrementing tokenVersion immediately revokes all active JWT sessions
+    tokenVersion: { type: Number, default: 0 },
+    // Per-account brute-force protection
+    failedLoginAttempts: { type: Number, default: 0 },
+    lockUntil: Date
   },
   { timestamps: true }
 );
 
-// Never send secrets to the browser (SDS 7.1)
+// Never send secrets or internal security counters to the browser (SDS 7.1)
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete ret.passwordHash;
     delete ret.resetTokenHash;
     delete ret.resetTokenExpires;
     delete ret.passwordChangedAt;
+    delete ret.tokenVersion;
+    delete ret.failedLoginAttempts;
+    delete ret.lockUntil;
     delete ret.__v;
     return ret;
   }

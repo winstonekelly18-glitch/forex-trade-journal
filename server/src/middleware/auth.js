@@ -20,6 +20,10 @@ module.exports = asyncHandler(async (req, _res, next) => {
 
   const user = await User.findById(payload.id);
   if (!user) throw new AppError('This account no longer exists.', 401);
+  // Reject tokens issued before a password change or "log out all devices" action
+  if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+    throw new AppError('Your session has been signed out. Please log in again.', 401);
+  }
   // A password reset signs out every session that started before it
   if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
     throw new AppError('Your password was changed. Please log in again.', 401);

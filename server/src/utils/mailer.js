@@ -19,7 +19,11 @@ function getTransport() {
 exports.sendPasswordReset = async function sendPasswordReset(to, link) {
   const t = getTransport();
   if (!t) {
-    console.log(`[mail not configured] Password reset link for ${to}: ${link}`);
+    if (process.env.NODE_ENV === 'production') {
+      console.warn('[mail not configured] Password reset requested, but SMTP is not set up.');
+    } else {
+      console.log(`[mail not configured] Password reset link for ${to}: ${link}`);
+    }
     return;
   }
   await t.sendMail({

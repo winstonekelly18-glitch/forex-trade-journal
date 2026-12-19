@@ -227,7 +227,9 @@ exports.remove = asyncHandler(async (req, res) => {
 
 // ---------- screenshot (FR8) ----------
 
-const isPng = (b) => b.length > 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+const isPng = (b) =>
+  b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+  b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a;
 const isJpg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
 exports.uploadScreenshot = asyncHandler(async (req, res) => {
@@ -242,7 +244,7 @@ exports.uploadScreenshot = asyncHandler(async (req, res) => {
 
   const result = await new Promise((resolve, reject) => {
     cloudinary.uploader
-      .upload_stream({ folder: 'forex-journal', resource_type: 'image' }, (err, r) => (err ? reject(err) : resolve(r)))
+      .upload_stream({ folder: 'forex-journal', resource_type: 'image', allowed_formats: ['png', 'jpg', 'jpeg'] }, (err, r) => (err ? reject(err) : resolve(r)))
       .end(req.file.buffer);
   }).catch(() => {
     throw new AppError('The image could not be uploaded. Please try again.', 502, 'screenshot');

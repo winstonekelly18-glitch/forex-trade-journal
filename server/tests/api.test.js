@@ -125,6 +125,46 @@ describe('authentication', () => {
     const rejected = await request(app).get(`${API}/users/me`).set('Authorization', `Bearer ${unsigned}`);
     expect(rejected.status).toBe(401);
   });
+
+  test('account lockout after 5 failed logins rejects even the correct password with the same message', async () => {
+    await signup('lock@test.com');
+    for (let i = 0; i < 5; i += 1) {
+      const fail = await request(app).post(`${API}/auth/login`).send({ email: 'lock@test.com', password: 'Wrong1234' });
+      expect(fail.status).toBe(401);
+      expect(fail.body.message).toBe('Incorrect email or password.');
+    }
+    const locked = await request(app).post(`${API}/auth/login`).send({ email: 'lock@test.com', password: GOOD_PASSWORD });
+    expect(locked.status).toBe(401);
+    expect(locked.body.message).toBe('Incorrect email or password.');
+  });
+
+  test('logout-all and change-password revoke other active sessions', async () => {
+    const s1 = await signup('multi@test.com');
+    const s2 = request.agent(app);
+    expect((await s2.post(`${API}/auth/login`).send({ email: 'multi@test.com', password: GOOD_PASSWORD })).status).toBe(200);
+
+    // Wrong current password is rejected; same password is rejected
+    expect((await s1.post(`${API}/auth/change-password`).send({ currentPassword: 'Wrong1234', newPassword: 'NewPassw0rd' })).status).toBe(401);
+    expect((await s1.post(`${API}/auth/change-password`).send({ currentPassword: GOOD_PASSWORD, newPassword: GOOD_PASSWORD })).status).toBe(400);
+
+    // Valid change keeps current session alive and revokes s2
+    const changed = await s1.post(`${API}/auth/change-password`).send({ currentPassword: GOOD_PASSWORD, newPassword: 'NewPassw0rd' });
+    expect(changed.status).toBe(200);
+    expect((await s1.get(`${API}/users/me`)).status).toBe(200);
+    expect((await s2.get(`${API}/users/me`)).status).toBe(401);
+
+    // logout-all revokes s1 as well
+    expect((await s1.post(`${API}/auth/logout-all`)).status).toBe(200);
+    expect((await s1.get(`${API}/users/me`)).status).toBe(401);
+  });
+
+  test('NoSQL $-operator payloads are stripped and internal security fields are never exposed', async () => {
+    const agent = await signup('nosql@test.com');
+    const inj = await request(app).post(`${API}/auth/login`).send({ email: { $ne: '' }, password: GOOD_PASSWORD });
+    expect(inj.status).toBe(401);
+    const me = await agent.get(`${API}/users/me`);
+    expect(JSON.stringify(me.body)).not.toMatch(/tokenVersion|failedLoginAttempts|lockUntil|passwordHash/);
+  });
 });
 
 describe('password reset', () => {
@@ -391,11 +431,12 @@ describe('CSV import, export and backup', () => {
 });
 
 describe('account deletion', () => {
-  test('needs DELETE typed, then removes the user, the trades and the cookie', async () => {
+  test('needs DELETE typed, verifies password when sent, then removes the user, the trades and the cookie', async () => {
     const agent = await signup();
     await openTrade(agent);
     expect((await agent.delete(`${API}/users/me`).send({ confirm: 'nope' })).status).toBe(400);
-    const res = await agent.delete(`${API}/users/me`).send({ confirm: 'DELETE' });
+    expect((await agent.delete(`${API}/users/me`).send({ confirm: 'DELETE', password: 'Wrong1234' })).status).toBe(401);
+    const res = await agent.delete(`${API}/users/me`).send({ confirm: 'DELETE', password: GOOD_PASSWORD });
     expect(res.status).toBe(200);
     expect(await Trade.countDocuments()).toBe(0);
     expect(await User.countDocuments()).toBe(0);

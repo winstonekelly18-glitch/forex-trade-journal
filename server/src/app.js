@@ -5,16 +5,24 @@ const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes');
 const originCheck = require('./middleware/originCheck');
+const sanitizeInput = require('./middleware/sanitize');
 const { clientUrl } = require('./utils/config');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
+app.disable('x-powered-by');
 
 // Hosts like Render put a proxy in front of the app. Without this, rate limiting
 // would see the proxy's address instead of each visitor's address.
 app.set('trust proxy', 1);
 
-app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' } }));
+app.use(
+  helmet({
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    crossOriginResourcePolicy: { policy: 'same-origin' }
+  })
+);
 app.use(compression()); // smaller JSON responses
 // CORS: only the approved frontend origin, and cookies allowed (NFR7)
 app.use(cors({ origin: clientUrl(), credentials: true }));
@@ -22,6 +30,7 @@ app.use(cors({ origin: clientUrl(), credentials: true }));
 app.use('/api/v1/trades/import', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+app.use(sanitizeInput);
 
 app.get('/', (_req, res) => res.json({ success: true, data: { service: 'forex-trade-journal-api', status: 'ok' } }));
 app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));

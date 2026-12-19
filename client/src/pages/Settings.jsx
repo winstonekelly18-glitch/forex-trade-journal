@@ -16,6 +16,11 @@ export default function Settings() {
     dailyLossLimit: user?.dailyLossLimit ?? ''
   });
   const [confirm, setConfirm] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [sessionMsg, setSessionMsg] = useState('');
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,11 +62,44 @@ export default function Settings() {
     }
   };
 
+  const changePassword = async (e) => {
+    e.preventDefault();
+    sound.click();
+    setError(null);
+    setPwMsg('');
+    setPwBusy(true);
+    try {
+      await api.post('/auth/change-password', pw);
+      setPw({ currentPassword: '', newPassword: '' });
+      sound.success();
+      setPwMsg('Password updated. Other devices have been signed out.');
+    } catch (er) {
+      sound.alert();
+      setError(er);
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const logoutAllDevices = async () => {
+    sound.click();
+    setError(null);
+    setSessionMsg('');
+    try {
+      await api.post('/auth/logout-all');
+      setUser(null);
+      navigate('/login');
+    } catch (er) {
+      sound.alert();
+      setError(er);
+    }
+  };
+
   const deleteAccount = async () => {
     sound.alert();
     setError(null);
     try {
-      await api.del('/users/me', { confirm });
+      await api.del('/users/me', { confirm, password: deletePassword });
       setUser(null);
       navigate('/register');
     } catch (er) {
@@ -129,6 +167,46 @@ export default function Settings() {
       </Panel>
 
       <div className="space-y-6">
+        <Panel title="🔐 Security &amp; Password">
+          <form onSubmit={changePassword} className="space-y-3">
+            <Input
+              label="Current Password"
+              type="password"
+              value={pw.currentPassword}
+              onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })}
+              error={err('currentPassword')}
+              required
+            />
+            <Input
+              label="New Password"
+              type="password"
+              value={pw.newPassword}
+              onChange={(e) => setPw({ ...pw, newPassword: e.target.value })}
+              error={err('newPassword')}
+              hint="At least 8 characters with a letter and a number."
+              required
+            />
+            {pwMsg && (
+              <p role="status" className="rounded-lg bg-profit/15 border border-profit/30 p-3 text-sm text-profit font-medium animate-fadeIn">
+                ✓ {pwMsg}
+              </p>
+            )}
+            <Button type="submit" variant="primary" disabled={pwBusy} className="w-full py-2.5">
+              {pwBusy ? 'Updating…' : 'Update Password'}
+            </Button>
+          </form>
+
+          <div className="mt-5 border-t border-rule/60 pt-4">
+            <p className="mb-2.5 text-xs text-ink/70">
+              Signs out every browser and device currently logged in to your account, including this one.
+            </p>
+            {sessionMsg && <p className="mb-2 text-xs text-profit">{sessionMsg}</p>}
+            <Button type="button" variant="secondary" onClick={logoutAllDevices} className="w-full py-2">
+              Sign Out All Devices
+            </Button>
+          </div>
+        </Panel>
+
         <Panel title="💾 Institutional Data Backup">
           <p className="mb-4 text-sm text-ink/75 leading-relaxed">
             Export a full JSON snapshot of your trader profile, risk thresholds, and every executed trade.
@@ -143,18 +221,27 @@ export default function Settings() {
           <p className="mb-3 text-sm text-ink/70">
             Permanently erases your trader account, trade logs, screenshots, and metrics. This action cannot be reversed.
           </p>
-          <Input
-            label="Type DELETE to confirm"
-            placeholder="DELETE"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            error={err('confirm')}
-          />
+          <div className="space-y-3">
+            <Input
+              label="Current Password"
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              error={err('deletePassword')}
+            />
+            <Input
+              label="Type DELETE to confirm"
+              placeholder="DELETE"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={err('confirm')}
+            />
+          </div>
           <ErrorBanner message={error && !error.field ? error.message : null} />
           <Button
             variant="danger"
             className="mt-3 w-full py-2.5 shadow-md"
-            disabled={confirm !== 'DELETE'}
+            disabled={confirm !== 'DELETE' || !deletePassword}
             onClick={deleteAccount}
           >
             Permanently Delete My Account
