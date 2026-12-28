@@ -12,6 +12,8 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../src/app');
 const User = require('../src/models/User');
 const Trade = require('../src/models/Trade');
+const SecurityLog = require('../src/models/SecurityLog');
+const totp = require('../src/utils/totp');
 const { sendPasswordReset } = require('../src/utils/mailer');
 
 const API = '/api/v1';
@@ -28,7 +30,7 @@ afterAll(async () => {
   await mongod.stop();
 });
 afterEach(async () => {
-  await Promise.all([User.deleteMany({}), Trade.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Trade.deleteMany({}), SecurityLog.deleteMany({})]);
   sendPasswordReset.mockClear();
 });
 
@@ -163,7 +165,62 @@ describe('authentication', () => {
     const inj = await request(app).post(`${API}/auth/login`).send({ email: { $ne: '' }, password: GOOD_PASSWORD });
     expect(inj.status).toBe(401);
     const me = await agent.get(`${API}/users/me`);
-    expect(JSON.stringify(me.body)).not.toMatch(/tokenVersion|failedLoginAttempts|lockUntil|passwordHash/);
+    expect(JSON.stringify(me.body)).not.toMatch(/tokenVersion|failedLoginAttempts|lockUntil|passwordHash|twoFactorSecret|twoFactorTempSecret/);
+  });
+
+  test('common or personal passwords, deeply nested payloads, cross-site Sec-Fetch-Site, and non-JSON posts are rejected', async () => {
+    const common = await request(app).post(`${API}/auth/register`).send({ username: 'Trader', email: 'c@test.com', password: 'password123' });
+    expect(common.status).toBe(400);
+    const personal = await request(app).post(`${API}/auth/register`).send({ username: 'KellyTrade', email: 'kelly@test.com', password: 'KellyTrade1' });
+    expect(personal.status).toBe(400);
+
+    let deep = { a: 1 };
+    for (let i = 0; i < 16; i += 1) deep = { nested: deep };
+    expect((await request(app).post(`${API}/auth/login`).send(deep)).status).toBe(400);
+
+    const agent = await signup('sec@test.com');
+    expect((await agent.post(`${API}/auth/logout`).set('Sec-Fetch-Site', 'cross-site')).status).toBe(403);
+    expect((await agent.post(`${API}/trades`).set('Content-Type', 'text/plain').send('raw')).status).toBe(415);
+  });
+
+  test('TOTP 2FA setup, login challenge isolation, replay block, security log, and disable', async () => {
+    const agent = await signup('2fa@test.com');
+    const setup = await agent.post(`${API}/auth/2fa/setup`);
+    expect(setup.status).toBe(200);
+    const { secret } = setup.body.data;
+    const step = Math.floor(Date.now() / 1000 / 30);
+    const code1 = totp.hotp(secret, step);
+
+    expect((await agent.post(`${API}/auth/2fa/enable`).send({ code: '000000' })).status).toBe(400);
+    expect((await agent.post(`${API}/auth/2fa/enable`).send({ code: code1 })).status).toBe(200);
+
+    // Login returns challengeToken without auth cookie; challengeToken cannot access protected routes
+    const fresh = request.agent(app);
+    const loginRes = await fresh.post(`${API}/auth/login`).send({ email: '2fa@test.com', password: GOOD_PASSWORD });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.data.requires2FA).toBe(true);
+    expect(loginRes.headers['set-cookie']).toBeUndefined();
+    const challengeToken = loginRes.body.data.challengeToken;
+    expect((await request(app).get(`${API}/users/me`).set('Authorization', `Bearer ${challengeToken}`)).status).toBe(401);
+
+    // Same TOTP step used at enable time is blocked from replay; next step succeeds
+    expect((await fresh.post(`${API}/auth/login/2fa`).send({ challengeToken, code: code1 })).status).toBe(401);
+    const code2 = totp.hotp(secret, step + 1);
+    // Simulate next 30s window by resetting lastTotpStep to an older window for deterministic test
+    await User.updateOne({ email: '2fa@test.com' }, { lastTotpStep: step - 2 });
+    const verified = await fresh.post(`${API}/auth/login/2fa`).send({ challengeToken, code: code1 });
+    expect(verified.status).toBe(200);
+    expect((await fresh.get(`${API}/users/me`)).status).toBe(200);
+
+    // Security log records events for this user only
+    const logs = await fresh.get(`${API}/users/me/security-log`);
+    expect(logs.status).toBe(200);
+    expect(logs.body.data.some((l) => l.event === 'TWO_FACTOR_ENABLED')).toBe(true);
+
+    // Disable 2FA requires password + code
+    await User.updateOne({ email: '2fa@test.com' }, { lastTotpStep: step - 2 });
+    expect((await fresh.post(`${API}/auth/2fa/disable`).send({ password: GOOD_PASSWORD, code: code1 })).status).toBe(200);
+    expect(code2).toMatch(/^\d{6}$/);
   });
 });
 

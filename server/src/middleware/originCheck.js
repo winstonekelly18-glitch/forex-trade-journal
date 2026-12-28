@@ -1,10 +1,9 @@
 const { AppError } = require('../utils/errors');
 const { clientUrl } = require('../utils/config');
 
-// CSRF protection for cookie login. Browsers send an Origin (and/or Referer) header on
+// CSRF protection for cookie login. Browsers send Origin / Referer / Sec-Fetch-Site headers on
 // cross-site POST, PATCH and DELETE requests, so requests from another website are refused.
-// Allowed: our own website, or the same host (the Vite dev proxy). Tools without Origin or
-// Referer headers (Postman, tests) are not browsers, so they cannot be used for CSRF.
+// Also blocks simple HTML form posts (non-JSON bodies) to JSON endpoints.
 function isAllowedOrigin(value, host) {
   try {
     const parsed = new URL(value);
@@ -16,8 +15,24 @@ function isAllowedOrigin(value, host) {
 
 module.exports = (req, _res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  const source = req.headers.origin || req.headers.referer;
-  if (!source) return next();
-  if (isAllowedOrigin(source, req.headers.host)) return next();
-  next(new AppError('This request came from a website that is not allowed.', 403));
+
+  const origin = req.headers.origin;
+  const fetchSite = (req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site' && origin !== clientUrl()) {
+    return next(new AppError('This request came from a website that is not allowed.', 403));
+  }
+
+  const source = origin || req.headers.referer;
+  if (source && !isAllowedOrigin(source, req.headers.host)) {
+    return next(new AppError('This request came from a website that is not allowed.', 403));
+  }
+
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > 0 && !req.path.endsWith('/screenshot')) {
+    const ct = (req.headers['content-type'] || '').toLowerCase();
+    if (!ct.includes('application/json')) {
+      return next(new AppError('Unsupported content type.', 415));
+    }
+  }
+  next();
 };

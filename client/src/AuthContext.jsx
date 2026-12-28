@@ -20,7 +20,8 @@ export function AuthProvider({ children }) {
 
   const authenticate = async (path, body) => {
     const data = await api.post(path, body);
-    setUser(data.user);
+    if (data.user) setUser(data.user);
+    return data;
   };
 
   const value = {
@@ -28,6 +29,7 @@ export function AuthProvider({ children }) {
     loading,
     setUser,
     login: (email, password) => authenticate('/auth/login', { email, password }),
+    verify2FA: (challengeToken, code) => authenticate('/auth/login/2fa', { challengeToken, code }),
     register: (username, email, password) => authenticate('/auth/register', { username, email, password }),
     logout: async () => {
       try {

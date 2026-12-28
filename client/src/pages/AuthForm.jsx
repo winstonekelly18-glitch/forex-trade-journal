@@ -8,9 +8,11 @@ import { sound } from '../utils/sound.js';
 // Shared by Login and Register
 export default function AuthForm({ mode }) {
   const isRegister = mode === 'register';
-  const { login, register } = useAuth();
+  const { login, verify2FA, register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ username: '', email: '', password: '' });
+  const [challengeToken, setChallengeToken] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -21,8 +23,18 @@ export default function AuthForm({ mode }) {
     setBusy(true);
     setError(null);
     try {
-      if (isRegister) await register(form.username, form.email, form.password);
-      else await login(form.email, form.password);
+      if (challengeToken) {
+        await verify2FA(challengeToken, totpCode);
+      } else if (isRegister) {
+        await register(form.username, form.email, form.password);
+      } else {
+        const res = await login(form.email, form.password);
+        if (res?.requires2FA) {
+          setChallengeToken(res.challengeToken);
+          setTotpCode('');
+          return;
+        }
+      }
       sound.success();
       navigate('/');
     } catch (err) {
@@ -61,49 +73,85 @@ export default function AuthForm({ mode }) {
           onSubmit={submit}
           className="space-y-4 rounded-2xl border border-rule/80 bg-surface/85 p-6 sm:p-7 shadow-xl backdrop-blur-xl transition-all"
         >
-          {isRegister && (
-            <Input
-              label="Trader Username"
-              placeholder="e.g. kelly"
-              value={form.username}
-              onChange={set('username')}
-              error={fieldError('username')}
-              required
-            />
+          {challengeToken ? (
+            <>
+              <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-xs text-ink/85">
+                Two-factor authentication is enabled on this account. Enter the 6-digit code from your authenticator app.
+              </div>
+              <Input
+                label="Authenticator Code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="123456"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                error={fieldError('code')}
+                required
+              />
+              {error && !error.field && <ErrorBanner message={error.message} />}
+              <Button type="submit" disabled={busy || totpCode.length !== 6} className="w-full py-2.5 text-base shadow-lg">
+                {busy ? 'Verifying code…' : 'Verify & Sign In'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChallengeToken('');
+                  setTotpCode('');
+                  setError(null);
+                }}
+                className="w-full text-center text-xs font-medium text-accent hover:underline"
+              >
+                ← Use another account
+              </button>
+            </>
+          ) : (
+            <>
+              {isRegister && (
+                <Input
+                  label="Trader Username"
+                  placeholder="e.g. kelly"
+                  value={form.username}
+                  onChange={set('username')}
+                  error={fieldError('username')}
+                  required
+                />
+              )}
+              <Input
+                label="Email Address"
+                type="email"
+                placeholder="trader@forex.com"
+                value={form.email}
+                onChange={set('email')}
+                error={fieldError('email')}
+                required
+              />
+              <Input
+                label="Password"
+                type="password"
+                placeholder="••••••••"
+                value={form.password}
+                onChange={set('password')}
+                error={fieldError('password')}
+                hint={isRegister ? 'At least 8 characters with a letter and a number.' : undefined}
+                required
+              />
+
+              {error && !error.field && <ErrorBanner message={error.message} />}
+
+              {!isRegister && (
+                <div className="flex justify-end">
+                  <Link className="text-xs text-accent hover:underline font-medium" to="/forgot-password">
+                    Forgot password?
+                  </Link>
+                </div>
+              )}
+
+              <Button type="submit" disabled={busy} className="w-full py-2.5 text-base shadow-lg">
+                {busy ? 'Verifying credentials…' : isRegister ? 'Create Trading Account' : 'Sign In to Journal'}
+              </Button>
+            </>
           )}
-          <Input
-            label="Email Address"
-            type="email"
-            placeholder="trader@forex.com"
-            value={form.email}
-            onChange={set('email')}
-            error={fieldError('email')}
-            required
-          />
-          <Input
-            label="Password"
-            type="password"
-            placeholder="••••••••"
-            value={form.password}
-            onChange={set('password')}
-            error={fieldError('password')}
-            hint={isRegister ? 'At least 8 characters with a letter and a number.' : undefined}
-            required
-          />
-
-          {error && !error.field && <ErrorBanner message={error.message} />}
-
-          {!isRegister && (
-            <div className="flex justify-end">
-              <Link className="text-xs text-accent hover:underline font-medium" to="/forgot-password">
-                Forgot password?
-              </Link>
-            </div>
-          )}
-
-          <Button type="submit" disabled={busy} className="w-full py-2.5 text-base shadow-lg">
-            {busy ? 'Verifying credentials…' : isRegister ? 'Create Trading Account' : 'Sign In to Journal'}
-          </Button>
         </form>
 
         <p className="mt-5 text-center text-sm text-ink/80">

@@ -27,6 +27,7 @@ const uploadLimiter = limit(15 * 60 * 1000, 25, 'Too many uploads or imports. Pl
 // Public
 router.post('/auth/register', authLimiter, a.register);
 router.post('/auth/login', authLimiter, a.login);
+router.post('/auth/login/2fa', authLimiter, a.login2fa);
 router.post('/auth/logout', a.logout);
 router.post('/auth/forgot', authLimiter, a.forgotPassword);
 router.post('/auth/reset', authLimiter, a.resetPassword);
@@ -35,10 +36,14 @@ router.post('/auth/reset', authLimiter, a.resetPassword);
 router.use(auth, apiLimiter);
 router.post('/auth/logout-all', a.logoutAll);
 router.post('/auth/change-password', authLimiter, a.changePassword);
+router.post('/auth/2fa/setup', a.setup2fa);
+router.post('/auth/2fa/enable', authLimiter, a.enable2fa);
+router.post('/auth/2fa/disable', authLimiter, a.disable2fa);
 router.get('/users/me', a.me);
 router.patch('/users/me', a.updateMe);
 router.delete('/users/me', authLimiter, a.deleteMe);
 router.get('/users/me/backup', a.backup);
+router.get('/users/me/security-log', a.securityLog);
 
 router.post('/calculator/risk', an.riskCalculator);
 

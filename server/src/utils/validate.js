@@ -51,7 +51,12 @@ function optionalNumber(value, field, label) {
   return finite(value, field, label);
 }
 
-// At least 8 characters with a letter and a number. 72 is bcrypt's limit.
+const COMMON_PASSWORDS = new Set([
+  'password1', 'password12', 'password123', '12345678a', '123456789a',
+  'qwerty123', 'qwerty1234', 'admin1234', 'letmein12', 'welcome12', 'changeme1'
+]);
+
+// At least 8 characters with a letter and a number, and not on the common-password blocklist.
 function password(value, field = 'password') {
   if (typeof value !== 'string' || value.length < 8) {
     throw new AppError('Password must be at least 8 characters.', 400, field);
@@ -59,6 +64,9 @@ function password(value, field = 'password') {
   if (value.length > 72) throw new AppError('Password must be 72 characters or fewer.', 400, field);
   if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
     throw new AppError('Password must include at least one letter and one number.', 400, field);
+  }
+  if (COMMON_PASSWORDS.has(value.toLowerCase())) {
+    throw new AppError('That password is too common. Choose a stronger password.', 400, field);
   }
   return value;
 }

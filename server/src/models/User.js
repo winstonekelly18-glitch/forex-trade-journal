@@ -19,7 +19,12 @@ const userSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     // Per-account brute-force protection
     failedLoginAttempts: { type: Number, default: 0 },
-    lockUntil: Date
+    lockUntil: Date,
+    // Optional TOTP 2FA (secrets encrypted at rest with AES-256-GCM)
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorSecret: String,
+    twoFactorTempSecret: String,
+    lastTotpStep: { type: Number, default: -1 }
   },
   { timestamps: true }
 );
@@ -34,6 +39,9 @@ userSchema.set('toJSON', {
     delete ret.tokenVersion;
     delete ret.failedLoginAttempts;
     delete ret.lockUntil;
+    delete ret.twoFactorSecret;
+    delete ret.twoFactorTempSecret;
+    delete ret.lastTotpStep;
     delete ret.__v;
     return ret;
   }

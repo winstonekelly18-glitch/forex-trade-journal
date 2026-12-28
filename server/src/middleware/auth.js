@@ -17,6 +17,9 @@ module.exports = asyncHandler(async (req, _res, next) => {
   } catch {
     throw new AppError('Your session has expired. Please log in again.', 401);
   }
+  if (payload.purpose) {
+    throw new AppError('Please complete two-factor authentication.', 401);
+  }
 
   const user = await User.findById(payload.id);
   if (!user) throw new AppError('This account no longer exists.', 401);
