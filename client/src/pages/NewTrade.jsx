@@ -23,7 +23,11 @@ export default function NewTrade() {
     entryPrice: state?.entryPrice || '',
     stopLoss: state?.stopLoss || '',
     takeProfit: state?.takeProfit || '',
-    session: 'London', setupName: '', emotion: 'Disciplined', ruleFollowed: true, notes: '',
+    session: state?.session || 'London',
+    setupName: state?.setupName || '',
+    emotion: 'Disciplined',
+    ruleFollowed: true,
+    notes: '',
     pipValuePerLot: state?.pipValuePerLot || '',
     quoteToUsd: state?.quoteToUsd || ''
   });

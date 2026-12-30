@@ -79,13 +79,33 @@ export default function TradeDetail() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link to="/trades" className="text-sm font-medium text-accent hover:underline">
           ← Back to History
         </Link>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${open ? 'bg-accent/20 text-accent' : 'bg-rule/50 text-ink/75'}`}>
-          {trade.status}
-        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="py-1 px-3 text-xs"
+            onClick={() =>
+              navigate('/trades/new', {
+                state: {
+                  pair: trade.pair,
+                  direction: trade.direction,
+                  lotSize: String(trade.lotSize ?? ''),
+                  session: trade.session,
+                  setupName: trade.setupName || ''
+                }
+              })
+            }
+          >
+            Duplicate Setup
+          </Button>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${open ? 'bg-accent/20 text-accent' : 'bg-rule/50 text-ink/75'}`}>
+            {trade.status}
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

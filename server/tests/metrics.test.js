@@ -17,6 +17,13 @@ describe('metrics data set 1: six wins of +150, four losses of -100', () => {
   test('profit factor 2.25', () => expect(m.profitFactor).toBe(2.25));
   test('net P&L +500', () => expect(m.netPnl).toBe(500));
   test('average R +0.5', () => expect(m.averageR).toBe(0.5));
+  test('tracks best/worst trade and streaks', () => {
+    expect(m.bestTrade).toBe(150);
+    expect(m.worstTrade).toBe(-100);
+    expect(m.longestWinStreak).toBe(6);
+    expect(m.longestLossStreak).toBe(4);
+    expect(m.currentStreak).toEqual({ count: 4, type: 'LOSS' });
+  });
 });
 
 describe('drawdown data set 2', () => {

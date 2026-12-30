@@ -54,6 +54,20 @@ function computeMetrics(trades, startingBalance = 0) {
     });
   });
 
+  // Chronological win/loss streaks (break-even resets the run)
+  let longestWinStreak = 0, longestLossStreak = 0, run = 0, runType = null;
+  closed.forEach((t) => {
+    const type = t.pnl > 0 ? 'WIN' : t.pnl < 0 ? 'LOSS' : null;
+    if (!type) { run = 0; runType = null; return; }
+    run = type === runType ? run + 1 : 1;
+    runType = type;
+    if (type === 'WIN') longestWinStreak = Math.max(longestWinStreak, run);
+    else longestLossStreak = Math.max(longestLossStreak, run);
+  });
+  const pnls = closed.map((t) => t.pnl);
+  const bestTrade = pnls.length ? round(Math.max(...pnls)) : null;
+  const worstTrade = pnls.length ? round(Math.min(...pnls)) : null;
+
   return {
     totalClosed: closed.length,
     wins: wins.length,
@@ -65,10 +79,15 @@ function computeMetrics(trades, startingBalance = 0) {
     profitFactor,
     profitFactorNote,
     averageR: rValues.length ? round(sum(rValues) / rValues.length, 2) : null,
-    netPnl: round(sum(closed.map((t) => t.pnl))),
+    netPnl: round(sum(pnls)),
     grossProfit: round(grossProfit),
     grossLoss: round(grossLoss),
     maxDrawdown: closed.length ? round(maxDrawdown * 100, 2) : null,
+    bestTrade,
+    worstTrade,
+    currentStreak: run ? { count: run, type: runType } : null,
+    longestWinStreak,
+    longestLossStreak,
     equityCurve
   };
 }

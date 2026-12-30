@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
-import { Button, ErrorBanner, Input, Panel, Select } from '../components/ui.jsx';
+import { Button, ErrorBanner, Input, Panel, PasswordStrength, Select } from '../components/ui.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
 import { sound } from '../utils/sound.js';
 
@@ -265,6 +265,7 @@ export default function Settings() {
               hint="At least 8 characters with a letter and a number."
               required
             />
+            <PasswordStrength password={pw.newPassword} />
             {pwMsg && (
               <p role="status" className="rounded-lg bg-profit/15 border border-profit/30 p-3 text-sm text-profit font-medium animate-fadeIn">
                 ✓ {pwMsg}

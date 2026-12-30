@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
-import { Button, ErrorBanner, Input } from '../components/ui.jsx';
+import { Button, ErrorBanner, Input, PasswordStrength } from '../components/ui.jsx';
 import LiveTradingBackground from '../components/LiveTradingBackground.jsx';
 import { sound } from '../utils/sound.js';
 
@@ -136,6 +136,7 @@ export default function AuthForm({ mode }) {
                 hint={isRegister ? 'At least 8 characters with a letter and a number.' : undefined}
                 required
               />
+              {isRegister && <PasswordStrength password={form.password} />}
 
               {error && !error.field && <ErrorBanner message={error.message} />}
 

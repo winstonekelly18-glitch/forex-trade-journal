@@ -35,6 +35,7 @@ export default function Dashboard() {
   const [filters, setFilters] = useState({ from: '', to: '', pair: '', setup: '', session: '' });
   const [summary, setSummary] = useState(null);
   const [breakdown, setBreakdown] = useState(null);
+  const [openTrades, setOpenTrades] = useState([]);
   const [groupKey, setGroupKey] = useState('bySetup');
   const [error, setError] = useState(null);
   const [showPatternGuide, setShowPatternGuide] = useState(false);
@@ -49,8 +50,16 @@ export default function Dashboard() {
     const id = setTimeout(() => {
       setError(null);
       const q = qs(readyFilterParams(filters));
-      Promise.all([api.get(`/analytics/summary?${q}`), api.get(`/analytics/breakdown?${q}`)])
-        .then(([s, b]) => { setSummary(s); setBreakdown(b); })
+      Promise.all([
+        api.get(`/analytics/summary?${q}`),
+        api.get(`/analytics/breakdown?${q}`),
+        api.get('/trades?status=OPEN&limit=5')
+      ])
+        .then(([s, b, openRes]) => {
+          setSummary(s);
+          setBreakdown(b);
+          setOpenTrades(openRes?.items || []);
+        })
         .catch(setError);
     }, 250);
     return () => clearTimeout(id);
@@ -99,6 +108,38 @@ export default function Dashboard() {
       </Panel>
 
       <ErrorBanner message={error?.message} />
+
+      {openTrades.length > 0 && (
+        <Panel
+          title={`⚡ Active Open Positions (${openTrades.length})`}
+          headerAction={
+            <span className="text-xs font-medium text-ink/70">
+              Total open risk: <strong className="text-ink">{money(openTrades.reduce((s, t) => s + (t.riskAmount || 0), 0))}</strong>
+            </span>
+          }
+        >
+          <div className="divide-y divide-rule/50">
+            {openTrades.map((t) => (
+              <div key={t._id} className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <PairBadge pair={t.pair} />
+                  <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${t.direction === 'LONG' ? 'bg-profit/15 text-profit' : 'bg-loss/15 text-loss'}`}>
+                    {t.direction}
+                  </span>
+                  <span className="text-xs text-ink/75">{t.lotSize} lots @ {t.entryPrice}</span>
+                  {t.setupName && <span className="rounded bg-ink/5 px-2 py-0.5 text-xs text-ink/70">{t.setupName}</span>}
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="text-xs text-ink/70">Risk: <strong className="text-ink">{money(t.riskAmount)}</strong></span>
+                  <Link to={`/trades/${t._id}`} className="text-xs font-semibold text-accent hover:underline">
+                    Manage / Close →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
 
       {!summary ? (
         <div className="p-12 text-center text-ink/60 animate-pulse font-medium">
@@ -248,8 +289,31 @@ export default function Dashboard() {
             <Metric label="Net P&L" value={money(summary.netPnl)} tone={pnlColor(summary.netPnl)} icon="💰" />
             <Metric label="Max Drawdown" value={show(summary.maxDrawdown, '%')} tone="text-loss" icon="🛡️" />
           </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border border-rule/60 bg-surface/65 px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <span className="text-ink/60">Current Streak</span>
+              <p className={`mt-0.5 text-sm font-bold ${summary.currentStreak?.type === 'WIN' ? 'text-profit' : summary.currentStreak?.type === 'LOSS' ? 'text-loss' : 'text-ink'}`}>
+                {summary.currentStreak
+                  ? `${summary.currentStreak.count} ${summary.currentStreak.type === 'WIN' ? (summary.currentStreak.count === 1 ? 'Win' : 'Wins') : (summary.currentStreak.count === 1 ? 'Loss' : 'Losses')}`
+                  : '—'}
+              </p>
+            </div>
+            <div className="rounded-lg border border-rule/60 bg-surface/65 px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <span className="text-ink/60">Best Trade</span>
+              <p className={`mt-0.5 text-sm font-bold ${pnlColor(summary.bestTrade)}`}>{money(summary.bestTrade)}</p>
+            </div>
+            <div className="rounded-lg border border-rule/60 bg-surface/65 px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <span className="text-ink/60">Worst Trade</span>
+              <p className={`mt-0.5 text-sm font-bold ${pnlColor(summary.worstTrade)}`}>{money(summary.worstTrade)}</p>
+            </div>
+            <div className="rounded-lg border border-rule/60 bg-surface/65 px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <span className="text-ink/60">Expectancy ($)</span>
+              <p className={`mt-0.5 text-sm font-bold ${pnlColor(summary.expectancyMoney)}`}>{money(summary.expectancyMoney)} / trade</p>
+            </div>
+          </div>
           <p className="text-xs text-ink/60">
             {summary.totalClosed} closed trades ({summary.wins} wins, {summary.losses} losses, {summary.breakeven} break-even).
+            Best win streak: {summary.longestWinStreak || 0} · Longest loss streak: {summary.longestLossStreak || 0}.
             Win rate excludes break-even trades.
           </p>
         </>

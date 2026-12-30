@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { Button, ErrorBanner, Input } from '../components/ui.jsx';
+import { Button, ErrorBanner, Input, PasswordStrength } from '../components/ui.jsx';
 import LiveTradingBackground from '../components/LiveTradingBackground.jsx';
 
 export default function ResetPassword() {
@@ -48,6 +48,7 @@ export default function ResetPassword() {
             <Input label="New password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
               error={error?.field === 'password' ? error.message : null}
               hint="At least 8 characters, with a letter and a number." required />
+            <PasswordStrength password={password} />
             {error && !error.field && <ErrorBanner message={error.message} />}
             <Button type="submit" disabled={busy || !token} className="w-full">{busy ? 'Please wait…' : 'Change password'}</Button>
           </form>

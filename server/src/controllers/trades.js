@@ -136,8 +136,8 @@ exports.create = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: trade });
 });
 
-// The history table needs only these columns; the detail page loads the full trade
-const LIST_FIELDS = 'pair direction setupName status pnl rMultiple openedAt createdAt';
+// The history table and Dashboard open-position strip need these summary columns; detail loads the rest
+const LIST_FIELDS = 'pair direction lotSize entryPrice stopLoss takeProfit riskAmount session setupName status pnl rMultiple openedAt createdAt';
 
 exports.list = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
