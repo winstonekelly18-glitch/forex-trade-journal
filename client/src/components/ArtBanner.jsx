@@ -16,6 +16,7 @@ export default function ArtBanner({
         src={image}
         alt=""
         aria-hidden="true"
+        decoding="async"
         className={`absolute inset-0 h-full w-full object-cover ${objectPos} transition-transform duration-700 group-hover:scale-[1.03]`}
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0c101c]/90 via-[#0c101c]/65 to-[#0c101c]/35" />

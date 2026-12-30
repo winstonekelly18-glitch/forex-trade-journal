@@ -28,11 +28,20 @@ export default function History() {
   const set = (k) => (e) => { setFilters({ ...filters, [k]: e.target.value }); setPage(1); };
 
   useEffect(() => {
+    const controller = new AbortController();
     const id = setTimeout(() => {
       setError(null);
-      api.get(`/trades?${qs(readyFilterParams(filters, { page, limit: 10 }))}`).then(setData).catch(setError);
+      api
+        .get(`/trades?${qs(readyFilterParams(filters, { page, limit: 10 }))}`, { signal: controller.signal })
+        .then(setData)
+        .catch((err) => {
+          if (err?.name !== 'AbortError') setError(err);
+        });
     }, 250);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
   }, [filters, page, reload]);
 
   const exportCsv = async () => {

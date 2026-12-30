@@ -20,11 +20,12 @@ exports.summary = asyncHandler(async (req, res) => {
 
 exports.breakdown = asyncHandler(async (req, res) => {
   const trades = await closedTrades(req);
-  const { equityCurve } = computeMetrics(trades, req.user.initialBalance);
+  const { equityCurve, ...summary } = computeMetrics(trades, req.user.initialBalance);
   const withPlan = trades.map((t) => ({ ...t, plan: t.ruleFollowed === false ? 'Broke my plan' : 'Followed my plan' }));
   res.json({
     success: true,
     data: {
+      summary, // included so Dashboard can load metrics + charts in one DB query
       equityCurve, // each point also has `drawdown` (% below the highest equity so far)
       byPair: groupBy(trades, 'pair'),
       bySetup: groupBy(trades, 'setupName'),

@@ -1,10 +1,28 @@
-import { Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import LiveTradingBackground from './LiveTradingBackground.jsx';
 import MarketTicker from './MarketTicker.jsx';
-import PatternGuide from './PatternGuide.jsx';
 import { sound } from '../utils/sound.js';
+
+const PatternGuide = lazy(() => import('./PatternGuide.jsx'));
+
+// Prefetch lazy route chunks on hover/focus so tab transitions feel instantaneous
+const PREFETCH = {
+  '/': () => import('../pages/Dashboard.jsx'),
+  '/trades/new': () => import('../pages/NewTrade.jsx'),
+  '/trades': () => import('../pages/History.jsx'),
+  '/calendar': () => import('../pages/Calendar.jsx'),
+  '/calculator': () => import('../pages/Calculator.jsx'),
+  '/assistant': () => import('../pages/Chatbot.jsx'),
+  '/settings': () => import('../pages/Settings.jsx')
+};
+const prefetched = new Set();
+function prefetchRoute(to) {
+  if (prefetched.has(to) || !PREFETCH[to]) return;
+  prefetched.add(to);
+  PREFETCH[to]().catch(() => prefetched.delete(to));
+}
 
 const links = [
   ['/', '📊 Dashboard'],
@@ -97,6 +115,8 @@ export default function Layout() {
                 key={to}
                 to={to}
                 end={to === '/' || to === '/trades'}
+                onMouseEnter={() => prefetchRoute(to)}
+                onFocus={() => prefetchRoute(to)}
                 onClick={() => sound.click()}
                 className={({ isActive }) =>
                   `rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
@@ -150,8 +170,12 @@ export default function Layout() {
         </Suspense>
       </main>
 
-      {/* 5. Interactive Forex Pattern Gallery Modal */}
-      <PatternGuide isOpen={showPatternGuide} onClose={() => setShowPatternGuide(false)} />
+      {/* 5. Interactive Forex Pattern Gallery Modal (loaded only when opened) */}
+      {showPatternGuide && (
+        <Suspense fallback={null}>
+          <PatternGuide isOpen={showPatternGuide} onClose={() => setShowPatternGuide(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

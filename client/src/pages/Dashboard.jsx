@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, qs } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { Button, ErrorBanner, Input, Panel, Select, money, pnlColor } from '../components/ui.jsx';
 import PairBadge from '../components/PairBadge.jsx';
-import PatternGuide from '../components/PatternGuide.jsx';
 import AccountStatusChart from '../components/AccountStatusChart.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
 import { estimatePipValuePerLot, readyFilterParams } from '../pairs.js';
 import { sound } from '../utils/sound.js';
+
+const PatternGuide = lazy(() => import('../components/PatternGuide.jsx'));
 
 // Chart colours come from the theme variables, so the charts follow dark mode too
 const grid = 'var(--color-rule)';
@@ -47,22 +48,27 @@ export default function Dashboard() {
   const quickProfit = (calcPips.pips * calcPips.lots * pipUsd).toFixed(2);
 
   useEffect(() => {
+    const controller = new AbortController();
     const id = setTimeout(() => {
       setError(null);
       const q = qs(readyFilterParams(filters));
       Promise.all([
-        api.get(`/analytics/summary?${q}`),
-        api.get(`/analytics/breakdown?${q}`),
-        api.get('/trades?status=OPEN&limit=5')
+        api.get(`/analytics/breakdown?${q}`, { signal: controller.signal }),
+        api.get('/trades?status=OPEN&limit=5', { signal: controller.signal })
       ])
-        .then(([s, b, openRes]) => {
-          setSummary(s);
+        .then(([b, openRes]) => {
+          setSummary(b.summary);
           setBreakdown(b);
           setOpenTrades(openRes?.items || []);
         })
-        .catch(setError);
+        .catch((err) => {
+          if (err?.name !== 'AbortError') setError(err);
+        });
     }, 250);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
   }, [filters]);
 
   return (
@@ -408,8 +414,12 @@ export default function Dashboard() {
         </>
       )}
 
-      {/* Pattern Guide Modal */}
-      <PatternGuide isOpen={showPatternGuide} onClose={() => setShowPatternGuide(false)} />
+      {/* Pattern Guide Modal (loaded only when opened) */}
+      {showPatternGuide && (
+        <Suspense fallback={null}>
+          <PatternGuide isOpen={showPatternGuide} onClose={() => setShowPatternGuide(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { Button, ErrorBanner, Field, Input, Panel, Select, WarnBox, inputCls } from '../components/ui.jsx';
 import { crossQuote } from '../pairs.js';
 import PairBadge from '../components/PairBadge.jsx';
-import PatternGuide from '../components/PatternGuide.jsx';
 import ArtBanner from '../components/ArtBanner.jsx';
 import { sound } from '../utils/sound.js';
+
+const PatternGuide = lazy(() => import('../components/PatternGuide.jsx'));
 
 const SESSIONS = ['London', 'New York', 'Asian'];
 const EMOTIONS = ['Disciplined', 'Calm', 'Anxious', 'FOMO', 'Revenge trade', 'Overconfident'];
@@ -302,11 +303,15 @@ export default function NewTrade() {
         </form>
       </Panel>
 
-      <PatternGuide
-        isOpen={showPatternGuide}
-        onClose={() => setShowPatternGuide(false)}
-        onSelectSetup={(setup) => setF({ ...f, setupName: setup })}
-      />
+      {showPatternGuide && (
+        <Suspense fallback={null}>
+          <PatternGuide
+            isOpen={showPatternGuide}
+            onClose={() => setShowPatternGuide(false)}
+            onSelectSetup={(setup) => setF({ ...f, setupName: setup })}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -15,10 +15,17 @@ export default function Calendar() {
   const month = `${ym.y}-${pad(ym.m)}`;
 
   useEffect(() => {
+    const controller = new AbortController();
     setError(null);
     setData(null);
     // tzOffset lets the server group trades by the day on the user's own clock
-    api.get(`/analytics/calendar?month=${month}&tzOffset=${new Date().getTimezoneOffset()}`).then(setData).catch(setError);
+    api
+      .get(`/analytics/calendar?month=${month}&tzOffset=${new Date().getTimezoneOffset()}`, { signal: controller.signal })
+      .then(setData)
+      .catch((err) => {
+        if (err?.name !== 'AbortError') setError(err);
+      });
+    return () => controller.abort();
   }, [month]);
 
   const move = (delta) => {

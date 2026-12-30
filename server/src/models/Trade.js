@@ -39,6 +39,7 @@ tradeSchema.index({ userId: 1, setupName: 1 });
 tradeSchema.index({ userId: 1, pair: 1 });
 tradeSchema.index({ userId: 1, session: 1 });
 tradeSchema.index({ userId: 1, status: 1, openedAt: -1 }); // analytics: closed trades in a date range
+tradeSchema.index({ userId: 1, status: 1, closedAt: -1 }); // calendar & daily loss limit queries
 
 tradeSchema.set('toJSON', {
   transform: (_doc, ret) => {

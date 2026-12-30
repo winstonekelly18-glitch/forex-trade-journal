@@ -21,14 +21,21 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
 
   useEffect(() => {
     if (activeMode === 'off') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationId;
+    let animationId = null;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+
+    let isDark = document.documentElement.dataset.theme !== 'light';
+    const themeObserver = new MutationObserver(() => {
+      isDark = document.documentElement.dataset.theme !== 'light';
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     const handleResize = () => {
       if (!canvas) return;
@@ -38,12 +45,12 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
     window.addEventListener('resize', handleResize);
 
     // Mouse interactive trail
-    const mouse = { x: -1000, y: -1000, radius: 120 };
+    const mouse = { x: -1000, y: -1000, radius: 120, radiusSq: 14400 };
     const handleMouseMove = (e) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     // Floating candlestick objects
     const candleCount = activeMode === 'alive' ? 28 : 12;
@@ -75,9 +82,11 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
     let waveOffset = 0;
 
     const render = () => {
+      if (document.hidden) {
+        animationId = null;
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
-
-      const isDark = document.documentElement.dataset.theme !== 'light';
 
       // 1. Draw subtle floating candlestick charts
       candles.forEach((c) => {
@@ -91,10 +100,10 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
         // Distance from mouse gives soft interactive glow
         const dx = mouse.x - c.x;
         const dy = mouse.y - c.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+        const distSq = dx * dx + dy * dy;
         let boost = 1;
-        if (dist < mouse.radius) {
-          boost = 1 + (1 - dist / mouse.radius) * 1.5;
+        if (distSq < mouse.radiusSq) {
+          boost = 1 + (1 - Math.sqrt(distSq) / mouse.radius) * 1.5;
         }
 
         const color = c.isBull
@@ -126,8 +135,9 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
         // Interaction with mouse
         const dx = mouse.x - n.x;
         const dy = mouse.y - n.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < mouse.radius) {
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 0 && distSq < mouse.radiusSq) {
+          const dist = Math.sqrt(distSq);
           n.x -= (dx / dist) * 1.2;
           n.y -= (dy / dist) * 1.2;
         }
@@ -140,14 +150,14 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
         ctx.fill();
       });
 
-      // Connect nearby nodes
+      // Connect nearby nodes (compare squared distance before Math.sqrt)
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const dx = nodes[i].x - nodes[j].x;
           const dy = nodes[i].y - nodes[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 110) {
-            const alpha = (1 - dist / 110) * 0.08;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 12100) {
+            const alpha = (1 - Math.sqrt(distSq) / 110) * 0.08;
             ctx.strokeStyle = isDark
               ? `rgba(109, 179, 224, ${alpha})`
               : `rgba(31, 95, 139, ${alpha * 0.5})`;
@@ -183,10 +193,19 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
       animationId = requestAnimationFrame(render);
     };
 
+    const handleVisibility = () => {
+      if (!document.hidden && animationId === null) {
+        animationId = requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     render();
 
     return () => {
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
+      themeObserver.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
     };
@@ -202,6 +221,8 @@ export default function LiveTradingBackground({ image = '/images/blue-bull-bear.
           <img
             src={image}
             alt=""
+            decoding="async"
+            fetchPriority="low"
             className={`h-full w-full object-cover object-center scale-105 transition-opacity duration-700 ${
               activeMode === 'alive' ? 'opacity-45' : 'opacity-25'
             }`}

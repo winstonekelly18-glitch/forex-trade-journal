@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
       } catch {
         /* even if the call fails, forget the user on this screen */
       }
+      api.clearCache();
       setUser(null);
     }
   };
