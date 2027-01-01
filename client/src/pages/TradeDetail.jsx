@@ -218,6 +218,7 @@ export default function TradeDetail() {
               accept="image/png,image/jpeg"
               onChange={(e) => {
                 const file = e.target.files[0];
+                e.target.value = '';
                 if (!file) return;
                 const form = new FormData();
                 form.append('screenshot', file);
