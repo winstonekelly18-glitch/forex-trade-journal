@@ -1,6 +1,6 @@
 # Forex Trade Journal & Performance Analytics Dashboard — Project Handoff
 
-A full-stack MERN Forex trade journal with position risk sizing, realised performance analytics, P&L calendar, MT4/MT5 CSV import/export, chart screenshot uploads, a rule-based trading assistant, and an animated candlestick UI.
+A full-stack MERN Forex trade journal with position risk sizing, realised performance analytics, P&L calendar, MT4/MT5 CSV import/export, chart screenshot uploads, a rule-based trading assistant, TOTP 2FA security, and an animated candlestick UI.
 
 ---
 
@@ -11,18 +11,16 @@ A full-stack MERN Forex trade journal with position risk sizing, realised perfor
 - **Backend API (Render, Root Directory `server`):** `https://forex-trade-journal-ksbb.onrender.com`
 - **API Health Checks:** `GET /` and `GET /health`
 
-> **Workspace Note:** Only the root `client/` and `server/` directories (plus `docs/` and `.github/`) are tracked in Git. The older `forex-trade-journal/` subfolder is ignored in `.gitignore`.
-
 ---
 
 ## 2. Tech Stack
 
 | Layer | Technologies |
 |---|---|
-| **Frontend (`client/`)** | React 18, Vite 6, React Router v6, Recharts, Tailwind CSS v4 (`@tailwindcss/vite`), Sass (`7-1` styles + CSS custom properties) |
-| **Backend (`server/`)** | Node.js, Express 4, Mongoose 8, JWT (`jsonwebtoken`), `bcryptjs`, `cookie-parser`, `cors`, `helmet`, `compression`, `express-rate-limit`, `multer`, `cloudinary`, `nodemailer` |
+| **Frontend (`client/`)** | React 18, Vite 6, React Router v6, Recharts, Tailwind CSS v4 (`@tailwindcss/vite`), Sass (`@use` 7-1 styles + CSS custom properties) |
+| **Backend (`server/`)** | Node.js, Express 4, Mongoose 8, JWT (`HS256` in `httpOnly` cookie), `bcryptjs`, `cookie-parser`, `cors`, `helmet`, `compression`, `express-rate-limit`, `multer`, `cloudinary`, `nodemailer`, RFC 6238 TOTP (`crypto`) |
 | **Database** | MongoDB Atlas (with automatic `mongodb-memory-server` fallback in non-production development) |
-| **Testing** | Jest, Supertest (`8` test suites, `102` tests) |
+| **Testing** | Jest, Supertest (`9` test suites, `111` tests) |
 
 ---
 
@@ -31,34 +29,38 @@ A full-stack MERN Forex trade journal with position risk sizing, realised perfor
 ```text
 c:\FOREX PROJECT
 ├── client/
-│   ├── public/images/           # 5 bull/bear trading artworks used across UI & backgrounds
-│   │   ├── blue-bull-bear.jpg
-│   │   ├── fire-ice-bull-bear.jpg
-│   │   ├── gold-bull-bear.jpg
-│   │   ├── neon-bull-bear.jpg
-│   │   └── sunrise-bull-bear.jpg
+│   ├── public/
+│   │   ├── favicon.svg          # Candlestick SVG favicon
+│   │   ├── theme-init.js        # Pre-paint Light/Dark theme script (CSP-safe)
+│   │   └── images/              # 5 bull/bear trading artworks used across UI & backgrounds
+│   │       ├── blue-bull-bear.jpg
+│   │       ├── fire-ice-bull-bear.jpg
+│   │       ├── gold-bull-bear.jpg
+│   │       ├── neon-bull-bear.jpg
+│   │       └── sunrise-bull-bear.jpg
 │   ├── src/
 │   │   ├── components/          # Layout, LiveTradingBackground, ArtBanner, AccountStatusChart, MarketTicker, PatternGuide, PairBadge, ui
 │   │   ├── pages/               # Dashboard, NewTrade, History, TradeDetail, Calendar, Calculator, Chatbot, Settings, AuthForm, Login, Register, ForgotPassword, ResetPassword
-│   │   ├── styles/              # 7-1 Sass architecture
+│   │   ├── styles/              # 7-1 Sass architecture (@use)
 │   │   ├── utils/sound.js       # Web Audio API feedback tones
-│   │   ├── api.js               # Fetch wrapper (credentials: 'include')
-│   │   ├── AuthContext.jsx      # Cookie-based auth state
-│   │   ├── pairs.js             # Cross-pair quote helper
+│   │   ├── api.js               # Fetch wrapper (credentials: 'include', 15s GET cache, AbortController support)
+│   │   ├── AuthContext.jsx      # Cookie-based auth & 2FA verification state
+│   │   ├── pairs.js             # Cross-pair quote, filter debounce, and pip estimator helpers
 │   │   └── index.css            # Tailwind v4 + light/dark theme variables
-│   └── vercel.json              # /api/* rewrite to Render + SPA fallback
+│   ├── vite.config.js           # Vendor chunk splitting (vendor-react, vendor-charts)
+│   └── vercel.json              # Strict CSP/HSTS headers, asset caching, /api/* Render proxy, SPA fallback
 ├── server/
 │   ├── src/
 │   │   ├── config/              # db.js (Atlas + dev in-memory fallback), cloudinary.js
 │   │   ├── controllers/         # auth.js, trades.js, analytics.js, importer.js, chatbot.js
-│   │   ├── middleware/          # auth.js, originCheck.js, upload.js, error.js
-│   │   ├── models/              # User.js, Trade.js
-│   │   ├── routes/index.js      # /api/v1 router + rate limiters
+│   │   ├── middleware/          # auth.js, originCheck.js, sanitize.js, upload.js, error.js
+│   │   ├── models/              # User.js, Trade.js, SecurityLog.js
+│   │   ├── routes/index.js      # /api/v1 router + auth/api/upload/chat rate limiters
 │   │   ├── services/            # metrics.js, calendar.js
-│   │   ├── utils/               # calc.js, config.js, constants.js, csv.js, errors.js, mailer.js, validate.js
-│   │   ├── app.js               # Express app, Helmet, CORS, JSON limits, health routes
-│   │   └── server.js            # Startup entrypoint
-│   └── tests/                   # api, calc, calendar, chatbot, csv, importer, metrics, ratelimit
+│   │   ├── utils/               # calc.js, config.js, constants.js, csv.js, errors.js, mailer.js, totp.js, validate.js
+│   │   ├── app.js               # Express app, Helmet CSP/HSTS, CORS, no-store API headers, JSON limits
+│   │   └── server.js            # Startup entrypoint & production JWT_SECRET length check
+│   └── tests/                   # api, calc, calendar, chatbot, csv, importer, metrics, ratelimit, totp
 └── docs/
     ├── NEW-FEATURES.md
     └── PROJECT-SUMMARY.md
@@ -68,30 +70,25 @@ c:\FOREX PROJECT
 
 ## 4. Core Features & API Endpoints (`/api/v1`)
 
-### Authentication & Account
-- `POST /auth/register`, `POST /auth/login`, `POST /auth/logout` — `httpOnly` JWT cookie auth (`Bearer` header also supported), rate-limited (`20` attempts / `15` min).
-- `POST /auth/forgot`, `POST /auth/reset` — SHA-256 hashed 1-hour single-use reset tokens; resets invalidate older sessions. (Logs link to server output when `SMTP_HOST` is unset.)
-- `GET /users/me`, `PATCH /users/me`, `DELETE /users/me` — Profile, starting balance, max risk %, daily loss limit, and permanent account + Cloudinary image deletion (`confirm: "DELETE"`).
-- `GET /users/me/backup` — Full JSON backup of user profile and trades.
+### Authentication, 2FA & Account Security
+- `POST /auth/register`, `POST /auth/login`, `POST /auth/login/2fa`, `POST /auth/logout`, `POST /auth/logout-all`
+  - `HS256`-pinned JWT in `httpOnly` cookie (`Bearer` header also supported), timing-safe login, 5-attempt / 15-minute per-account lockout, and `tokenVersion` global session revocation.
+  - Optional **TOTP 2FA** (`POST /auth/2fa/setup`, `/enable`, `/disable`) with AES-256-GCM encrypted secrets at rest and same-step replay blocking.
+- `POST /auth/forgot`, `POST /auth/reset`, `POST /auth/change-password` — SHA-256 hashed 1-hour single-use reset tokens, common/personal password checks, and live password strength + Show/Hide toggles in the UI.
+- `GET /users/me`, `PATCH /users/me`, `DELETE /users/me`, `GET /users/me/backup`, `GET /users/me/security-log` — Profile, risk limits, password-verified account deletion (plus Cloudinary cleanup), full JSON backup, and 90-day security audit log.
 
-### Trades & Importer
+### Trades, Importer & Analytics
 - `POST /trades`, `GET /trades`, `GET /trades/:id`, `PATCH /trades/:id`, `DELETE /trades/:id`
-  - Soft risk-limit checks (`409` with `warnings`, override with `acceptWarnings: true`).
-  - Automatic pip value for USD pairs & Gold (`XAU/USD`: `0.01` pip size, `100` oz/lot), or `quoteToUsd` / `pipValuePerLot` for crosses.
-- `POST /trades/:id/close` — Net P&L = `grossPnl + commission + swap` (supports `pnlOverride`).
-- `POST /trades/:id/screenshot` — Magic-byte validated PNG/JPG upload (up to 5 MB) to Cloudinary.
-- `GET /trades/export.csv` — Filtered CSV export with Excel UTF-8 BOM and formula-injection escaping.
-- `POST /trades/import` — MT4/MT5 and native CSV import (`1000`-row cap, major FX pairs, per-user deduplication).
+  - Soft risk-limit checks (`409` with `warnings`), automatic pip value for USD pairs & Gold (`XAU/USD`: `0.01` pip size, `100` oz/lot), `Duplicate Setup` cloning, and full open/closed trade editing on Trade Detail.
+- `POST /trades/:id/close`, `POST /trades/:id/screenshot` — Net P&L = `grossPnl + commission + swap` (with `pnlOverride`), full 8-byte PNG/JPG magic-byte validation, and Cloudinary upload.
+- `GET /trades/export.csv`, `POST /trades/import` — Formula-safe CSV export and MT4/MT5/native CSV import (`1000`-row cap, per-user deduplication).
+- `POST /calculator/risk` — Position sizing with one-click **Use These Levels in New Trade** handoff.
+- `GET /analytics/summary`, `GET /analytics/breakdown`, `GET /analytics/calendar` — Win rate, expectancy, profit factor, average R, net P&L, equity curve, drawdown %, streaks, best/worst trade, active open-risk panel, and clickable Calendar-to-History day drilldown.
+- `POST /chatbot` — Rule-based performance assistant (30 req/min limit) backed by `metrics.js`.
 
-### Analytics, Calculator, Calendar & Assistant
-- `POST /calculator/risk` — Position sizing, stop/reward pips, R:R ratio, and warning for `> 2%` risk.
-- `GET /analytics/summary`, `GET /analytics/breakdown` — Win rate (excluding break-even), expectancy, profit factor, average R, net P&L, equity curve, max drawdown %, and groupings by setup, pair, session, emotion, and rule discipline.
-- `GET /analytics/calendar?month=YYYY-MM&tzOffset=...` — Timezone-adjusted daily P&L grid.
-- `POST /chatbot` — Rule-based performance assistant (30 req/min limit) using the same `metrics.js` formulas as the dashboard.
-
-### UI & Visual Highlights
-- **Live Candlestick Background:** `LiveTradingBackground.jsx` renders floating animated candlesticks, interactive node network, and market wave on `<canvas>` over subtle bull/bear artwork (`alive` / `minimal` / `off` modes).
-- **Theme & Audio:** Light/Dark theme persistence (`localStorage`), synthesized Web Audio click/success/alert tones, live session & ticker bar (`MarketTicker.jsx`), and interactive setup cheat sheet (`PatternGuide.jsx`).
+### Security & Performance Architecture
+- **Defense in Depth:** NoSQL `$`-operator & prototype-pollution stripping (`sanitize.js`, max JSON depth 12), strict `Origin`/`Referer`/`Sec-Fetch-Site` + `Content-Type` CSRF checks (`originCheck.js`), `Cache-Control: no-store` on API responses, strict `script-src 'self'` CSP & HSTS (`vercel.json` + Helmet).
+- **Speed:** Vendor chunk splitting (`vendor-react`, `vendor-charts`), hover route prefetching, lazy `PatternGuide` modal, combined `breakdown` query, MongoDB `{ userId, status, closedAt }` index, 15s client `GET` cache with `AbortController`, and tab-visibility-aware `<canvas>` rendering.
 
 ---
 
@@ -111,12 +108,15 @@ CLIENT_URL=https://forex-trade-journal-chi.vercel.app
 COOKIE_SAMESITE=none
 # Use COOKIE_SAMESITE=lax if all API calls go exclusively through the Vercel /api proxy
 
+# Optional: separate AES-256-GCM key for TOTP 2FA secrets (defaults to JWT_SECRET-derived key if omitted)
+TWO_FACTOR_KEY=
+
 # Optional (Cloudinary chart screenshots)
 CLOUDINARY_CLOUD_NAME=<cloud_name>
 CLOUDINARY_API_KEY=<api_key>
 CLOUDINARY_API_SECRET=<api_secret>
 
-# Optional (SMTP password reset emails; if omitted, reset links print in server logs)
+# Optional (SMTP password reset emails; if omitted in dev, reset links print in server logs)
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
@@ -153,7 +153,7 @@ npm run dev
 cd server
 npm test
 ```
-Latest verification: **8 of 8 test suites passed, 103 of 103 tests passed**; the client production build also passed.
+Latest verification: **9 of 9 test suites passed, 111 of 111 tests passed**; the client production build passed with **0 warnings**.
 
 ### Production Build (Client)
 ```bash
